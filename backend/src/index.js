@@ -21,6 +21,20 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), {
   immutable: true,
 }));
 
+// Asegura auto-setup en el primer request cuando corre en serverless (Vercel)
+let setupPromise = null;
+app.use(async (req, res, next) => {
+  if (process.env.AUTO_SETUP_DB === 'true') {
+    if (!setupPromise) {
+      setupPromise = autoSetupIfNeeded().catch(err => {
+        console.error('❌ Error en auto-setup:', err.message);
+      });
+    }
+    await setupPromise;
+  }
+  next();
+});
+
 // ── Rutas API ─────────────────────────────────────────────────
 app.use('/api', require('./routes'));
 
@@ -36,11 +50,15 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, message: 'Error interno del servidor' });
 });
 
-autoSetupIfNeeded()
-  .catch(err => console.error('❌ Error en auto-setup:', err.message))
-  .finally(() => {
-    app.listen(PORT, () => {
-      console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
-      console.log(`📡 API disponible en http://localhost:${PORT}/api`);
+if (!process.env.VERCEL) {
+  autoSetupIfNeeded()
+    .catch(err => console.error('❌ Error en auto-setup:', err.message))
+    .finally(() => {
+      app.listen(PORT, () => {
+        console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+        console.log(`📡 API disponible en http://localhost:${PORT}/api`);
+      });
     });
-  });
+}
+
+module.exports = app;
