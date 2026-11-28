@@ -7,6 +7,8 @@ import {
   MdStar,
 } from 'react-icons/md';
 import { useStockAlert } from '../../context/StockAlertContext';
+import { useStoreConfig } from '../../context/ThemeContext';
+import StoreLogo from '../ui/StoreLogo';
 
 /* Ítems que pueden tener badge dinámico — se asigna en el componente */
 const navGroups = [
@@ -59,6 +61,7 @@ const navGroups = [
 
 export default function Sidebar() {
   const { count: stockBajoCount } = useStockAlert();
+  const { storeConfig } = useStoreConfig();
 
   /* Mapa de badges dinámicos por badgeKey */
   const badges = {
@@ -69,19 +72,15 @@ export default function Sidebar() {
     <aside className="sidebar-gradient sidebar-scroll w-64 flex-shrink-0 flex flex-col h-full overflow-y-auto">
 
       {/* Logo */}
-      <div className="px-5 py-5 border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
-               style={{ background: 'linear-gradient(135deg,#6366f1,#a855f7)' }}>
-            <MdLocalOffer className="text-white text-2xl" />
-          </div>
-          <div>
-            <h1 className="text-white font-extrabold text-base leading-tight tracking-tight">
-              TiendaOnline
-            </h1>
-            <p className="text-white/50 text-xs font-medium mt-0.5">Panel Administrativo</p>
-          </div>
-        </div>
+      <div className="px-5 py-4 border-b border-white/10">
+        <StoreLogo
+          logo={storeConfig?.tienda_logo}
+          nombre={storeConfig?.tienda_nombre || 'TiendaOnline'}
+          subtitulo="Panel Administrativo"
+          modo={storeConfig?.tienda_logo_modo || 'auto'}
+          fondo={storeConfig?.tienda_logo_fondo || 'auto'}
+          variant="sidebar"
+        />
       </div>
 
       {/* Navegación */}

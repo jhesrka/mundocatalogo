@@ -3,10 +3,13 @@ import { useNavigate, Link } from 'react-router-dom';
 import { MdStore, MdEmail, MdLock, MdPerson, MdVisibility, MdVisibilityOff } from 'react-icons/md';
 import toast from 'react-hot-toast';
 import { useClienteAuth } from '../../context/ClienteAuthContext';
+import { useStoreConfig } from '../../context/ThemeContext';
 import { ButtonSpinner } from '../../components/ui/StoreLoaders';
+import StoreLogo from '../../components/ui/StoreLogo';
 
 export default function TiendaLogin() {
   const { login, registro } = useClienteAuth();
+  const { storeConfig, colorPrimario } = useStoreConfig();
   const navigate            = useNavigate();
   const [tab, setTab]       = useState('login'); // 'login' | 'registro'
   const [loading, setLoading] = useState(false);
@@ -48,12 +51,17 @@ export default function TiendaLogin() {
     <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <MdStore className="text-white text-3xl" />
-          </div>
-          <h1 className="text-2xl font-extrabold text-gray-900">TiendaOnline</h1>
-          <p className="text-gray-500 text-sm mt-1">Tu cuenta de compras</p>
+        <div className="text-center mb-8 flex flex-col items-center">
+          <StoreLogo
+            logo={storeConfig?.tienda_logo}
+            nombre={storeConfig?.tienda_nombre || 'TiendaOnline'}
+            modo={storeConfig?.tienda_logo_modo || 'auto'}
+            fondo="transparente"
+            variant="login"
+            accent={colorPrimario || '#059669'}
+            className="justify-center"
+          />
+          <p className="text-gray-500 text-sm mt-2">Tu cuenta de compras</p>
         </div>
 
         {/* Tabs */}

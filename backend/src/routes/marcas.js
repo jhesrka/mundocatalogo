@@ -19,7 +19,7 @@ router.post('/', async (req, res) => {
     );
     return ok(res, { data: { id: r.insertId } }, 'Marca creada', 201);
   } catch (e) {
-    if (e.code === 'ER_DUP_ENTRY') return fail(res, 'La marca ya existe');
+    if (e.code === 'ER_DUP_ENTRY' || e.code === '23505') return fail(res, 'La marca ya existe');
     return fail(res, 'Error', 500);
   }
 });

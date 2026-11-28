@@ -19,7 +19,7 @@ async function deleteUnusedUpload(db, url) {
     ['SELECT COUNT(*) AS n FROM producto_variantes WHERE imagen_url = ?', [url]],
     ['SELECT COUNT(*) AS n FROM categorias WHERE imagen_url = ?', [url]],
     ['SELECT COUNT(*) AS n FROM marcas WHERE logo_url = ?', [url]],
-    ["SELECT COUNT(*) AS n FROM configuracion WHERE clave IN ('tienda_logo', 'tienda_hero_bg_imagen') AND valor = ?", [url]],
+    ["SELECT COUNT(*) AS n FROM configuracion WHERE clave IN ('tienda_logo', 'tienda_favicon', 'tienda_hero_bg_imagen') AND valor = ?", [url]],
   ];
 
   for (const [sql, params] of checks) {

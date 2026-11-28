@@ -40,8 +40,9 @@ async function getSinStockModo() {
 router.get('/config', async (req, res) => {
   try {
     const claves = ['tienda_nombre','tienda_moneda','tienda_moneda_simbolo',
-                    'tienda_logo','impuesto_nombre','impuesto_porcentaje',
-                    'tienda_email','tienda_telefono','tienda_pais',
+                    'tienda_logo','tienda_favicon','tienda_logo_modo','tienda_logo_fondo',
+                    'impuesto_nombre','impuesto_porcentaje',
+                    'tienda_email','tienda_telefono','tienda_pais','tienda_horario',
                     'tienda_tema','tienda_color_primario',
                     'tienda_color_boton','tienda_estilo_boton',
                     'tienda_nav_categorias','tienda_sin_stock_modo',
@@ -49,7 +50,7 @@ router.get('/config', async (req, res) => {
                     'tienda_hero_productos','tienda_hero_bg_tipo',
                     'tienda_hero_bg_color','tienda_hero_bg_imagen',
                     'tienda_beneficios_activo','tienda_beneficios',
-                    'tienda_redes_sociales','tienda_footer_descripcion'];
+                    'tienda_redes_sociales','tienda_footer_descripcion','tienda_politicas'];
     const [rows] = await db.query(
       `SELECT clave, valor FROM configuracion WHERE clave IN (${claves.map(()=>'?').join(',')})`,
       claves
@@ -365,7 +366,7 @@ router.post('/auth/registro', async (req, res) => {
     return ok(res, { data: { token, cliente: { id: clienteId, nombres, apellidos: apellidos || null, email, telefono: telefono || null } } },
       'Registro exitoso', 201);
   } catch (e) {
-    if (e.code === 'ER_DUP_ENTRY') return fail(res, 'El email ya está registrado');
+    if (e.code === 'ER_DUP_ENTRY' || e.code === '23505') return fail(res, 'El email ya está registrado');
     return fail(res, 'Error al registrar', 500);
   }
 });
@@ -662,12 +663,15 @@ router.post('/valoraciones', clienteAuth, async (req, res) => {
       [req.cliente.id, producto_id]
     );
     if (!compro) return fail(res, 'Solo puedes valorar productos que hayas comprado', 403);
+    const valSql = db.sql.upsert(
+      'valoraciones',
+      ['producto_id', 'cliente_id', 'pedido_id', 'puntuacion', 'titulo', 'comentario', 'estado'],
+      ['producto_id', 'cliente_id'],
+      ['puntuacion', 'titulo', 'comentario', 'estado']
+    );
     await db.query(
-      `INSERT INTO valoraciones (producto_id, cliente_id, pedido_id, puntuacion, titulo, comentario)
-       VALUES (?,?,?,?,?,?)
-       ON DUPLICATE KEY UPDATE puntuacion=VALUES(puntuacion), titulo=VALUES(titulo),
-       comentario=VALUES(comentario), estado='pendiente'`,
-      [producto_id, req.cliente.id, pedido_id||null, puntuacion, titulo||null, comentario||null]
+      valSql,
+      [producto_id, req.cliente.id, pedido_id||null, puntuacion, titulo||null, comentario||null, 'pendiente']
     );
     return ok(res, {}, 'Valoracion enviada. Sera revisada antes de publicarse.', 201);
   } catch (err) { console.error(err); return fail(res, 'Error al enviar valoracion', 500); }

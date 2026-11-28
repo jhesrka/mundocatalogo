@@ -2,26 +2,6 @@ const router = require('express').Router();
 const db = require('../config/database');
 const { ok, fail } = require('../utils/response');
 
-// ── Migración automática ──────────────────────────────────────────────────
-const ensureTable = async () => {
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS valoraciones (
-      id           INT AUTO_INCREMENT PRIMARY KEY,
-      producto_id  INT UNSIGNED NOT NULL,
-      cliente_id   INT UNSIGNED NOT NULL,
-      pedido_id    INT UNSIGNED,
-      puntuacion   TINYINT NOT NULL CHECK (puntuacion BETWEEN 1 AND 5),
-      titulo       VARCHAR(120),
-      comentario   TEXT,
-      estado       ENUM('pendiente','aprobada','rechazada') DEFAULT 'pendiente',
-      created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE KEY uq_val (producto_id, cliente_id),
-      FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  `);
-};
-ensureTable().catch(console.error);
-
 // GET  /api/valoraciones          — admin: lista todas con filtros
 router.get('/', async (req, res) => {
   try {

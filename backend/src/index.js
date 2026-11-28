@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
+const { autoSetupIfNeeded } = require('./db/installer');
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -35,7 +36,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, message: 'Error interno del servidor' });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
-  console.log(`📡 API disponible en http://localhost:${PORT}/api`);
-});
+autoSetupIfNeeded()
+  .catch(err => console.error('❌ Error en auto-setup:', err.message))
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`🚀 Servidor corriendo en http://localhost:${PORT}`);
+      console.log(`📡 API disponible en http://localhost:${PORT}/api`);
+    });
+  });

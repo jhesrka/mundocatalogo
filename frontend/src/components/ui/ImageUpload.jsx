@@ -11,10 +11,62 @@ function formatKB(bytes) {
 }
 
 /**
- * Redimensiona y convierte a WebP en el navegador antes de subir.
- * Mantiene el archivo original si es GIF o si no reduce tamaño.
+ * Detecta el recuadro útil del logo eliminando márgenes transparentes o blancos sobrantes.
  */
-function optimizeImage(file) {
+function getTrimmedBounds(ctx, width, height) {
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const isCornerWhite = (x, y) => {
+    const i = (y * width + x) * 4;
+    return data[i + 3] > 235 && data[i] > 242 && data[i + 1] > 242 && data[i + 2] > 242;
+  };
+  const whiteBg =
+    isCornerWhite(0, 0) &&
+    isCornerWhite(width - 1, 0) &&
+    isCornerWhite(0, height - 1) &&
+    isCornerWhite(width - 1, height - 1);
+
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const a = data[i + 3];
+      const isEmpty = a < 15 || (whiteBg && r > 242 && g > 242 && b > 242);
+      if (!isEmpty) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) return { sx: 0, sy: 0, sw: width, sh: height, trimmed: false };
+
+  const contentW = maxX - minX + 1;
+  const contentH = maxY - minY + 1;
+  const pad = Math.round(Math.max(contentW, contentH) * 0.04);
+  const sx = Math.max(0, minX - pad);
+  const sy = Math.max(0, minY - pad);
+  const ex = Math.min(width - 1, maxX + pad);
+  const ey = Math.min(height - 1, maxY + pad);
+  const sw = ex - sx + 1;
+  const sh = ey - sy + 1;
+  const trimmed = sw < width * 0.96 || sh < height * 0.96;
+
+  return { sx, sy, sw, sh, trimmed };
+}
+
+/**
+ * Redimensiona, recorta márgenes vacíos (si trim=true) y convierte a WebP manteniendo transparencia.
+ */
+function optimizeImage(file, { trim = false, quality = WEBP_QUALITY, maxDim = MAX_DIM } = {}) {
   return new Promise((resolve) => {
     if (!file || file.type === 'image/gif') return resolve(file);
 
@@ -24,13 +76,13 @@ function optimizeImage(file) {
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
       let { width, height } = img;
-      if (width > MAX_DIM || height > MAX_DIM) {
+      if (width > maxDim || height > maxDim) {
         if (width >= height) {
-          height = Math.round((height * MAX_DIM) / width);
-          width = MAX_DIM;
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
         } else {
-          width = Math.round((width * MAX_DIM) / height);
-          height = MAX_DIM;
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
         }
       }
 
@@ -41,16 +93,35 @@ function optimizeImage(file) {
       if (!ctx) return resolve(file);
       ctx.drawImage(img, 0, 0, width, height);
 
-      canvas.toBlob(
+      let outCanvas = canvas;
+      let wasTrimmed = false;
+      if (trim) {
+        try {
+          const bounds = getTrimmedBounds(ctx, width, height);
+          if (bounds.trimmed && bounds.sw > 16 && bounds.sh > 16) {
+            const c2 = document.createElement('canvas');
+            c2.width = bounds.sw;
+            c2.height = bounds.sh;
+            const ctx2 = c2.getContext('2d');
+            if (ctx2) {
+              ctx2.drawImage(canvas, bounds.sx, bounds.sy, bounds.sw, bounds.sh, 0, 0, bounds.sw, bounds.sh);
+              outCanvas = c2;
+              wasTrimmed = true;
+            }
+          }
+        } catch { /* fallback sin recorte */ }
+      }
+
+      outCanvas.toBlob(
         (blob) => {
-          if (!blob || (blob.size >= file.size && width === img.width && height === img.height)) {
+          if (!blob || (!wasTrimmed && blob.size >= file.size && width === img.width && height === img.height)) {
             return resolve(file);
           }
           const baseName = file.name.replace(/\.[^.]+$/, '') || 'imagen';
           resolve(new File([blob], `${baseName}.webp`, { type: 'image/webp' }));
         },
         'image/webp',
-        WEBP_QUALITY
+        quality
       );
     };
 
@@ -62,7 +133,7 @@ function optimizeImage(file) {
   });
 }
 
-export default function ImageUpload({ value, onChange, tipo = 'productos', label = 'Imagen' }) {
+export default function ImageUpload({ value, onChange, tipo = 'productos', label = 'Imagen', trimMargins, maxDim = MAX_DIM }) {
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef();
   // Rastrea URLs subidas en esta sesión sin guardar aún para borrarlas al instante si se quitan
@@ -90,7 +161,12 @@ export default function ImageUpload({ value, onChange, tipo = 'productos', label
 
     setUploading(true);
     try {
-      const optimized = await optimizeImage(file);
+      const shouldTrim = trimMargins ?? tipo === 'general';
+      const optimized = await optimizeImage(file, {
+        trim: shouldTrim,
+        quality: tipo === 'general' ? 0.90 : WEBP_QUALITY,
+        maxDim,
+      });
       if (optimized.size > 5 * 1024 * 1024) {
         toast.error('La imagen optimizada aún supera 5MB');
         return;
@@ -150,14 +226,18 @@ export default function ImageUpload({ value, onChange, tipo = 'productos', label
           className="relative group inline-block cursor-pointer rounded-xl overflow-hidden border border-slate-200 shadow-sm"
         >
           <img src={value} alt="preview"
-            className="w-40 h-40 object-cover transition-transform duration-200 group-hover:scale-105" />
+            className={
+              tipo === 'general'
+                ? 'w-44 h-28 object-contain bg-slate-50 p-2 transition-transform duration-200 group-hover:scale-105'
+                : 'w-40 h-40 object-cover transition-transform duration-200 group-hover:scale-105'
+            } />
           {uploading ? (
             <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-1.5 text-white">
               <div className="w-7 h-7 border-3 border-white border-t-transparent rounded-full animate-spin" />
               <span className="text-[11px] font-medium">Subiendo...</span>
             </div>
           ) : (
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent p-2 pt-6 flex items-center justify-center gap-1 text-white text-xs font-medium opacity-90 group-hover:opacity-100 transition-opacity">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent p-2 pt-6 flex items-center justify-center gap-1 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
               <MdCloudUpload className="text-sm" />
               <span>Cambiar imagen</span>
             </div>

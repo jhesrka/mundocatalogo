@@ -50,7 +50,7 @@ router.post('/', async (req, res) => {
     );
     return ok(res, { data: { id: r.insertId } }, 'Cupón creado', 201);
   } catch (e) {
-    if (e.code === 'ER_DUP_ENTRY') return fail(res, 'El código ya existe');
+    if (e.code === 'ER_DUP_ENTRY' || e.code === '23505') return fail(res, 'El código ya existe');
     return fail(res, 'Error', 500);
   }
 });

@@ -22,7 +22,7 @@ router.post('/', requireRol('admin'), async (req, res) => {
     );
     return ok(res, { data: { id: r.insertId } }, 'Usuario creado', 201);
   } catch (e) {
-    if (e.code === 'ER_DUP_ENTRY') return fail(res, 'El email ya está registrado');
+    if (e.code === 'ER_DUP_ENTRY' || e.code === '23505') return fail(res, 'El email ya está registrado');
     return fail(res, 'Error', 500);
   }
 });

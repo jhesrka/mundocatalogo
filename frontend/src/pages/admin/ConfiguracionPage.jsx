@@ -5,9 +5,10 @@ import {
   MdSave, MdAdd, MdPerson, MdStore, MdPalette,
   MdCheck, MdWeb, MdTouchApp, MdShoppingCart, MdArrowForward,
   MdViewList, MdArrowUpward, MdArrowDownward, MdClose,
-  MdViewCarousel, MdSearch, MdGavel,
+  MdViewCarousel, MdSearch, MdGavel, MdAttachMoney, MdInventory,
 } from 'react-icons/md';
 import ImageUpload from '../../components/ui/ImageUpload';
+import StoreLogo from '../../components/ui/StoreLogo';
 import { imgUrl } from '../../utils/imgUrl';
 import { PRESET_THEMES, BUTTON_PRESETS, BUTTON_STYLES } from '../../utils/theme';
 import {
@@ -30,6 +31,9 @@ export default function ConfiguracionPage() {
   const [saving, setSaving]     = useState(false);
   const [modalUser, setModalUser] = useState(false);
   const [userForm, setUserForm] = useState({ nombre: '', email: '', password: '', rol: 'vendedor' });
+  const [userSearch, setUserSearch] = useState('');
+  const [userRolFilter, setUserRolFilter] = useState('');
+  const [userPage, setUserPage] = useState(1);
 
   useEffect(() => {
     Promise.all([
@@ -197,143 +201,325 @@ export default function ConfiguracionPage() {
   };
 
   const rolBadge = (rol) => {
-    const m = { admin:'badge-purple', supervisor:'badge-blue', vendedor:'badge-green', almacenero:'badge-yellow' };
-    return `badge ${m[rol] || 'badge-gray'}`;
+    const m = {
+      admin: 'bg-purple-50 text-purple-700',
+      supervisor: 'bg-sky-50 text-sky-700',
+      vendedor: 'bg-emerald-50 text-emerald-700',
+      almacenero: 'bg-amber-50 text-amber-700',
+    };
+    return `text-xs font-semibold px-2.5 py-0.5 rounded-full capitalize ${m[rol] || 'bg-slate-100 text-slate-600'}`;
   };
 
+  const usuariosFiltrados = usuarios.filter(u => {
+    const q = userSearch.trim().toLowerCase();
+    const matchQ = !q || u.nombre?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q);
+    const matchRol = !userRolFilter || u.rol === userRolFilter;
+    return matchQ && matchRol;
+  });
+  const USER_PAGE_SIZE = 10;
+  const userTotalPages = Math.max(1, Math.ceil(usuariosFiltrados.length / USER_PAGE_SIZE));
+  const usuariosPaginados = usuariosFiltrados.slice((userPage - 1) * USER_PAGE_SIZE, userPage * USER_PAGE_SIZE);
+
   if (loading) return (
-    <div className="flex justify-center py-24">
-      <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+    <div className="space-y-5 animate-pulse">
+      <div className="flex items-center justify-between">
+        <div className="space-y-2">
+          <div className="h-7 w-40 bg-slate-200 rounded-lg" />
+          <div className="h-4 w-64 bg-slate-200 rounded-lg" />
+        </div>
+        <div className="h-10 w-44 bg-slate-200 rounded-xl" />
+      </div>
+      <div className="h-10 w-72 bg-slate-200 rounded-xl" />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-6 space-y-5">
+          <div className="h-48 bg-white rounded-2xl border border-slate-100" />
+          <div className="h-48 bg-white rounded-2xl border border-slate-100" />
+        </div>
+        <div className="lg:col-span-6 space-y-5">
+          <div className="h-72 bg-white rounded-2xl border border-slate-100" />
+          <div className="h-48 bg-white rounded-2xl border border-slate-100" />
+        </div>
+      </div>
     </div>
   );
 
   return (
-    <div className="w-full space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Configuración</h1>
-        <p className="text-slate-500 text-sm">Ajusta los parámetros de tu tienda</p>
+    <div className="w-full space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Configuración</h1>
+          <p className="text-slate-500 text-sm">Parámetros generales de tu tienda, diseño web y accesos</p>
+        </div>
+        {tab === 'usuarios' ? (
+          <button
+            type="button"
+            onClick={() => setModalUser(true)}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition"
+          >
+            <MdAdd className="text-lg" /> Nuevo Usuario
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={guardarConfig}
+            disabled={saving}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition"
+          >
+            <MdSave className="text-base" /> {saving ? 'Guardando...' : 'Guardar configuración'}
+          </button>
+        )}
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-200">
+      <div className="flex gap-1.5 border-b border-slate-200">
         {[
           ['tienda', MdStore, 'Tienda'],
           ['web', MdWeb, 'Página Web'],
           ['usuarios', MdPerson, 'Usuarios'],
         ].map(([key, Icon, label]) => (
-          <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-              tab === key ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'
-            }`}>
-            <Icon /> {label}
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
+              tab === key
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Icon className="text-base" /> {label}
           </button>
         ))}
       </div>
 
       {/* Pestaña Tienda */}
       {tab === 'tienda' && (
-        <form onSubmit={guardarConfig} className="space-y-5">
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-            <div className="card space-y-5">
-              <h2 className="font-semibold text-lg text-slate-800 border-b pb-2">Información General</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="label">Nombre de la tienda</label>
-                  <input className="input" value={config.tienda_nombre || ''}
-                    onChange={e => setCfg('tienda_nombre', e.target.value)} />
+        <form onSubmit={guardarConfig} className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Columna izquierda */}
+            <div className="lg:col-span-6 space-y-5">
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                  <span className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
+                    <MdStore className="text-emerald-600 text-lg" />
+                  </span>
+                  <h2 className="font-bold text-slate-800">Información General</h2>
                 </div>
-                <div>
-                  <label className="label">Email de contacto</label>
-                  <input type="email" className="input" value={config.tienda_email || ''}
-                    onChange={e => setCfg('tienda_email', e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="label">Nombre de la tienda</label>
+                    <input className="input" value={config.tienda_nombre || ''}
+                      onChange={e => setCfg('tienda_nombre', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">Email de contacto</label>
+                    <input type="email" className="input" value={config.tienda_email || ''}
+                      onChange={e => setCfg('tienda_email', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">Teléfono</label>
+                    <input className="input" value={config.tienda_telefono || ''}
+                      onChange={e => setCfg('tienda_telefono', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">País</label>
+                    <input className="input" value={config.tienda_pais || ''}
+                      onChange={e => setCfg('tienda_pais', e.target.value)} />
+                  </div>
                 </div>
-                <div>
-                  <label className="label">Teléfono</label>
-                  <input className="input" value={config.tienda_telefono || ''}
-                    onChange={e => setCfg('tienda_telefono', e.target.value)} />
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                  <span className="w-8 h-8 rounded-xl bg-amber-50 flex items-center justify-center">
+                    <MdAttachMoney className="text-amber-600 text-lg" />
+                  </span>
+                  <h2 className="font-bold text-slate-800">Moneda e Impuestos</h2>
                 </div>
-                <div>
-                  <label className="label">País</label>
-                  <input className="input" value={config.tienda_pais || ''}
-                    onChange={e => setCfg('tienda_pais', e.target.value)} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="label">Moneda (ISO)</label>
+                    <select className="select" value={config.tienda_moneda || 'USD'}
+                      onChange={e => setCfg('tienda_moneda', e.target.value)}>
+                      <option value="PEN">PEN — Sol Peruano</option>
+                      <option value="USD">USD — Dólar</option>
+                      <option value="EUR">EUR — Euro</option>
+                      <option value="COP">COP — Peso Colombiano</option>
+                      <option value="MXN">MXN — Peso Mexicano</option>
+                      <option value="ARS">ARS — Peso Argentino</option>
+                      <option value="BOB">BOB — Boliviano</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label">Símbolo de moneda</label>
+                    <input className="input" value={config.tienda_moneda_simbolo || ''}
+                      onChange={e => setCfg('tienda_moneda_simbolo', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">Nombre del impuesto</label>
+                    <input className="input" placeholder="IVA, IGV, VAT..."
+                      value={config.impuesto_nombre || ''}
+                      onChange={e => setCfg('impuesto_nombre', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">Porcentaje de impuesto (%)</label>
+                    <input type="number" step="0.01" className="input"
+                      value={config.impuesto_porcentaje || ''}
+                      onChange={e => setCfg('impuesto_porcentaje', e.target.value)} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                  <span className="w-8 h-8 rounded-xl bg-sky-50 flex items-center justify-center">
+                    <MdInventory className="text-sky-600 text-lg" />
+                  </span>
+                  <h2 className="font-bold text-slate-800">Inventario y Numeración</h2>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="label">Stock mínimo alerta</label>
+                    <input type="number" min="0" className="input"
+                      value={config.stock_alerta_minimo || ''}
+                      onChange={e => setCfg('stock_alerta_minimo', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">Prefijo pedidos</label>
+                    <input className="input" placeholder="PED"
+                      value={config.pedido_prefijo || ''}
+                      onChange={e => setCfg('pedido_prefijo', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className="label">Prefijo compras</label>
+                    <input className="input" placeholder="OC"
+                      value={config.compra_prefijo || ''}
+                      onChange={e => setCfg('compra_prefijo', e.target.value)} />
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="card space-y-5">
-              <h2 className="font-semibold text-lg text-slate-800 border-b pb-2">Moneda e Impuestos</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="label">Moneda (ISO)</label>
-                  <select className="select" value={config.tienda_moneda || 'USD'}
-                    onChange={e => setCfg('tienda_moneda', e.target.value)}>
-                    <option value="PEN">PEN — Sol Peruano</option>
-                    <option value="USD">USD — Dólar</option>
-                    <option value="EUR">EUR — Euro</option>
-                    <option value="COP">COP — Peso Colombiano</option>
-                    <option value="MXN">MXN — Peso Mexicano</option>
-                    <option value="ARS">ARS — Peso Argentino</option>
-                    <option value="BOB">BOB — Boliviano</option>
-                  </select>
+            {/* Columna derecha */}
+            <div className="lg:col-span-6 space-y-5">
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <h2 className="font-bold text-slate-800">Logo de la tienda</h2>
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                    Adaptación inteligente
+                  </span>
                 </div>
-                <div>
-                  <label className="label">Símbolo de moneda</label>
-                  <input className="input" value={config.tienda_moneda_simbolo || ''}
-                    onChange={e => setCfg('tienda_moneda_simbolo', e.target.value)} />
+                <ImageUpload
+                  value={config.tienda_logo}
+                  onChange={url => setCfg('tienda_logo', url)}
+                  tipo="general"
+                  label=""
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="label text-xs">Modo de visualización</label>
+                    <select
+                      className="select text-sm"
+                      value={config.tienda_logo_modo || 'auto'}
+                      onChange={e => setCfg('tienda_logo_modo', e.target.value)}
+                    >
+                      <option value="auto">Automático (recomendado)</option>
+                      <option value="con_nombre">Siempre Logo + Nombre</option>
+                      <option value="solo_logo">Solo Logo</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label text-xs">Fondo en Footer / Sidebar oscuro</label>
+                    <select
+                      className="select text-sm"
+                      value={config.tienda_logo_fondo || 'auto'}
+                      onChange={e => setCfg('tienda_logo_fondo', e.target.value)}
+                    >
+                      <option value="auto">Automático (cápsula clara)</option>
+                      <option value="claro">Tarjeta clara</option>
+                      <option value="transparente">Transparente</option>
+                    </select>
+                  </div>
                 </div>
-                <div>
-                  <label className="label">Nombre del impuesto</label>
-                  <input className="input" placeholder="IVA, IGV, VAT..."
-                    value={config.impuesto_nombre || ''}
-                    onChange={e => setCfg('impuesto_nombre', e.target.value)} />
-                </div>
-                <div>
-                  <label className="label">Porcentaje de impuesto (%)</label>
-                  <input type="number" step="0.01" className="input"
-                    value={config.impuesto_porcentaje || ''}
-                    onChange={e => setCfg('impuesto_porcentaje', e.target.value)} />
+
+                <div className="space-y-2 pt-1">
+                  <p className="text-xs font-semibold text-slate-500">Vista previa en tiempo real</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 flex flex-col gap-1.5 overflow-hidden">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Header (claro)</span>
+                      <StoreLogo
+                        logo={config.tienda_logo}
+                        nombre={config.tienda_nombre || 'Mi Tienda Online'}
+                        modo={config.tienda_logo_modo || 'auto'}
+                        fondo={config.tienda_logo_fondo || 'auto'}
+                        variant="header"
+                        accent={config.tienda_color_primario || '#059669'}
+                        className="max-w-full"
+                      />
+                    </div>
+                    <div className="rounded-xl border border-slate-800 bg-[#080f1d] px-3.5 py-3 flex flex-col gap-1.5 overflow-hidden">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">Footer (oscuro)</span>
+                      <StoreLogo
+                        logo={config.tienda_logo}
+                        nombre={config.tienda_nombre || 'Mi Tienda Online'}
+                        modo={config.tienda_logo_modo || 'auto'}
+                        fondo={config.tienda_logo_fondo || 'auto'}
+                        variant="footer"
+                        accent={config.tienda_color_primario || '#059669'}
+                        className="max-w-full"
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="card space-y-5">
-              <h2 className="font-semibold text-lg text-slate-800 border-b pb-2">Inventario</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="label">Stock mínimo para alertas</label>
-                  <input type="number" min="0" className="input"
-                    value={config.stock_alerta_minimo || ''}
-                    onChange={e => setCfg('stock_alerta_minimo', e.target.value)} />
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                  <div>
+                    <h2 className="font-bold text-slate-800">Favicon (ícono de pestaña)</h2>
+                    <p className="text-xs text-slate-400">Imagen independiente del logo. Recomendado: isotipo 1:1.</p>
+                  </div>
+                  <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full flex-shrink-0">
+                    256×256px WebP
+                  </span>
                 </div>
-                <div>
-                  <label className="label">Prefijo de pedidos</label>
-                  <input className="input" placeholder="PED"
-                    value={config.pedido_prefijo || ''}
-                    onChange={e => setCfg('pedido_prefijo', e.target.value)} />
-                </div>
-                <div>
-                  <label className="label">Prefijo de órdenes de compra</label>
-                  <input className="input" placeholder="OC"
-                    value={config.compra_prefijo || ''}
-                    onChange={e => setCfg('compra_prefijo', e.target.value)} />
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <ImageUpload
+                    value={config.tienda_favicon}
+                    onChange={url => setCfg('tienda_favicon', url)}
+                    tipo="general"
+                    label=""
+                    maxDim={256}
+                  />
+                  <div className="flex-1 space-y-1.5">
+                    <p className="text-xs font-semibold text-slate-500">Vista previa en pestaña</p>
+                    <div className="rounded-xl bg-slate-100 p-3 border border-slate-200">
+                      <div className="inline-flex items-center gap-2 bg-white rounded-t-lg px-3 py-1.5 shadow-xs border border-slate-200/80 max-w-[230px]">
+                        <img
+                          src={config.tienda_favicon ? imgUrl(config.tienda_favicon) : '/favicon.svg'}
+                          alt="Favicon preview"
+                          className="w-4 h-4 rounded-xs object-contain flex-shrink-0"
+                        />
+                        <span className="text-xs font-medium text-slate-700 truncate">
+                          {config.tienda_nombre || 'Mi Tienda Online'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            <div className="card">
-              <h2 className="font-semibold text-lg text-slate-800 border-b pb-2 mb-4">Logo de la tienda</h2>
-              <ImageUpload
-                value={config.tienda_logo}
-                onChange={url => setCfg('tienda_logo', url)}
-                tipo="general"
-                label=""
-              />
             </div>
           </div>
 
-          <div className="flex justify-end">
-            <button type="submit" disabled={saving} className="btn-primary px-8">
-              <MdSave /> {saving ? 'Guardando...' : 'Guardar configuración'}
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition"
+            >
+              <MdSave className="text-base" /> {saving ? 'Guardando...' : 'Guardar configuración'}
             </button>
           </div>
         </form>
@@ -966,8 +1152,10 @@ export default function ConfiguracionPage() {
             )}
           </div>
 
+          {/* Productos sin stock + WhatsApp lado a lado */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
           {/* Productos sin stock */}
-          <div className="card space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
             <div className="border-b pb-2">
               <h2 className="font-semibold text-lg text-slate-800">Productos sin stock</h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1013,7 +1201,7 @@ export default function ConfiguracionPage() {
           </div>
 
           {/* Pedidos por WhatsApp */}
-          <div className="card space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
             <div className="flex items-center justify-between gap-4 border-b pb-3">
               <div>
                 <h2 className="font-semibold text-lg text-slate-800">Pedidos por WhatsApp</h2>
@@ -1051,8 +1239,10 @@ export default function ConfiguracionPage() {
             )}
           </div>
 
+          </div>
+
           {/* Footer y Redes Sociales */}
-          <div className="card space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
             <div className="border-b pb-3">
               <h2 className="font-semibold text-lg text-slate-800">Footer y Redes Sociales</h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1284,49 +1474,147 @@ export default function ConfiguracionPage() {
       {/* Pestaña Usuarios */}
       {tab === 'usuarios' && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <button onClick={() => setModalUser(true)} className="btn-primary"><MdAdd /> Nuevo Usuario</button>
-          </div>
-          <div className="card p-0 overflow-hidden">
-            <div className="table-container">
-              <table className="table">
-                <thead>
-                  <tr><th>Usuario</th><th>Email</th><th>Rol</th><th>Último acceso</th><th>Estado</th><th>Acción</th></tr>
-                </thead>
-                <tbody>
-                  {usuarios.map(u => (
-                    <tr key={u.id}>
-                      <td>
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 bg-indigo-600 rounded-full flex items-center justify-center text-white text-sm font-bold">
-                            {u.nombre.charAt(0).toUpperCase()}
-                          </div>
-                          <span className="font-medium">{u.nombre}</span>
-                        </div>
-                      </td>
-                      <td className="text-slate-500">{u.email}</td>
-                      <td><span className={rolBadge(u.rol)}>{u.rol}</span></td>
-                      <td className="text-slate-400 text-sm">
-                        {u.ultimo_acceso ? u.ultimo_acceso.slice(0,16).replace('T',' ') : '—'}
-                      </td>
-                      <td><span className={`badge ${u.activo ? 'badge-green' : 'badge-gray'}`}>{u.activo ? 'Activo' : 'Inactivo'}</span></td>
-                      <td>
-                        <button onClick={() => toggleUsuario(u)}
-                          className={`btn-sm ${u.activo ? 'btn-secondary text-red-500 hover:bg-red-50' : 'btn-secondary text-emerald-600 hover:bg-emerald-50'}`}>
-                          {u.activo ? 'Desactivar' : 'Activar'}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {/* Barra de búsqueda y filtro */}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
+              <MdSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base" />
+              <input
+                value={userSearch}
+                onChange={e => { setUserSearch(e.target.value); setUserPage(1); }}
+                placeholder="Buscar usuario por nombre o email..."
+                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition"
+              />
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {[
+                ['', 'Todos'],
+                ['admin', 'Admin'],
+                ['supervisor', 'Supervisor'],
+                ['vendedor', 'Vendedor'],
+                ['almacenero', 'Almacenero'],
+              ].map(([val, lbl]) => (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => { setUserRolFilter(val); setUserPage(1); }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                    userRolFilter === val
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {lbl}
+                </button>
+              ))}
             </div>
           </div>
 
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            {usuariosPaginados.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+                <MdPerson className="text-4xl text-slate-300 mb-2" />
+                <p className="text-sm font-medium">No se encontraron usuarios</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100 bg-slate-50/70">
+                      <th className="text-left py-3 px-5 font-semibold">Usuario</th>
+                      <th className="text-left py-3 px-4 font-semibold">Email</th>
+                      <th className="text-left py-3 px-4 font-semibold">Rol</th>
+                      <th className="text-left py-3 px-4 font-semibold">Último acceso</th>
+                      <th className="text-left py-3 px-4 font-semibold">Estado</th>
+                      <th className="text-right py-3 px-5 font-semibold">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-50">
+                    {usuariosPaginados.map(u => (
+                      <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3.5 px-5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0">
+                              {u.nombre.charAt(0).toUpperCase()}
+                            </div>
+                            <span className="font-semibold text-slate-800">{u.nombre}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-500">{u.email}</td>
+                        <td className="py-3.5 px-4"><span className={rolBadge(u.rol)}>{u.rol}</span></td>
+                        <td className="py-3.5 px-4 text-slate-400 text-xs tabular-nums">
+                          {u.ultimo_acceso
+                            ? new Date(u.ultimo_acceso).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                            : '—'}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+                            u.activo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                          }`}>
+                            {u.activo ? 'Activo' : 'Inactivo'}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => toggleUsuario(u)}
+                            className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+                              u.activo
+                                ? 'border-red-200 text-red-600 hover:bg-red-50'
+                                : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {u.activo ? 'Desactivar' : 'Activar'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {userTotalPages > 1 && (
+              <div className="flex items-center justify-between px-5 py-3 border-t border-slate-100 text-xs text-slate-500">
+                <span>Mostrando {(userPage - 1) * USER_PAGE_SIZE + 1}–{Math.min(userPage * USER_PAGE_SIZE, usuariosFiltrados.length)} de {usuariosFiltrados.length}</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={userPage === 1}
+                    onClick={() => setUserPage(p => Math.max(1, p - 1))}
+                    className="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"
+                  >
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    disabled={userPage === userTotalPages}
+                    onClick={() => setUserPage(p => Math.min(userTotalPages, p + 1))}
+                    className="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"
+                  >
+                    Siguiente
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           {modalUser && (
-            <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl animate-fade-in">
-                <h2 className="text-xl font-bold mb-4">Nuevo Usuario</h2>
+            <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl border border-slate-100 animate-fade-in">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
+                      <MdPerson className="text-emerald-600" />
+                    </span>
+                    Nuevo Usuario
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setModalUser(false)}
+                    className="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center"
+                  >
+                    <MdClose />
+                  </button>
+                </div>
                 <form onSubmit={crearUsuario} className="space-y-4">
                   <div>
                     <label className="label">Nombre completo <span className="text-red-500">*</span></label>
@@ -1353,9 +1641,13 @@ export default function ConfiguracionPage() {
                       <option value="admin">Administrador</option>
                     </select>
                   </div>
-                  <div className="flex gap-3 justify-end pt-2">
-                    <button type="button" onClick={() => setModalUser(false)} className="btn-secondary">Cancelar</button>
-                    <button type="submit" className="btn-primary">Crear Usuario</button>
+                  <div className="flex gap-2.5 justify-end pt-2">
+                    <button type="button" onClick={() => setModalUser(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                      Cancelar
+                    </button>
+                    <button type="submit" className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+                      Crear Usuario
+                    </button>
                   </div>
                 </form>
               </div>

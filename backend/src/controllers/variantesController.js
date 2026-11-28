@@ -4,11 +4,17 @@ const { ok, fail } = require('../utils/response');
 // GET /api/productos/:id/variantes
 exports.listar = async (req, res) => {
   try {
+    const attrTextSql = db.sql.groupConcat(['a.nombre', "':'", 'av.valor'], ' | ');
+    const attrJsonSql = db.sql.jsonArrayAgg([
+      ['atributo', 'a.nombre'],
+      ['valor', 'av.valor'],
+      ['hex', 'av.codigo_hex'],
+    ]);
     const [variantes] = await db.query(
       `SELECT v.*,
-              GROUP_CONCAT(CONCAT(a.nombre, ':', av.valor) SEPARATOR ' | ') AS atributos_texto,
-              JSON_ARRAYAGG(JSON_OBJECT('atributo', a.nombre, 'valor', av.valor, 'hex', av.codigo_hex)) AS atributos_json,
-              COALESCE(inv.stock_actual, 0) AS stock
+              ${attrTextSql} AS atributos_texto,
+              ${attrJsonSql} AS atributos_json,
+              COALESCE(MAX(inv.stock_actual), 0) AS stock
        FROM producto_variantes v
        LEFT JOIN variante_atributos va  ON va.variante_id = v.id
        LEFT JOIN atributo_valores av    ON av.id = va.atributo_valor_id
@@ -46,11 +52,9 @@ exports.crear = async (req, res) => {
 
     // Vincular atributos
     if (atributo_valor_ids?.length) {
+      const insertVarAttrSql = db.sql.insertIgnore('variante_atributos', ['variante_id', 'atributo_valor_id']);
       for (const av_id of atributo_valor_ids) {
-        await conn.query(
-          'INSERT IGNORE INTO variante_atributos (variante_id, atributo_valor_id) VALUES (?,?)',
-          [variante_id, av_id]
-        );
+        await conn.query(insertVarAttrSql, [variante_id, av_id]);
       }
     }
 
@@ -67,7 +71,7 @@ exports.crear = async (req, res) => {
     return ok(res, { data: { id: variante_id } }, 'Variante creada', 201);
   } catch (err) {
     await conn.rollback();
-    if (err.code === 'ER_DUP_ENTRY') return fail(res, 'El SKU de variante ya existe');
+    if (err.code === 'ER_DUP_ENTRY' || err.code === '23505') return fail(res, 'El SKU de variante ya existe');
     console.error(err);
     return fail(res, 'Error al crear variante', 500);
   } finally {
@@ -92,11 +96,9 @@ exports.actualizar = async (req, res) => {
 
     if (atributo_valor_ids) {
       await conn.query('DELETE FROM variante_atributos WHERE variante_id = ?', [vid]);
+      const insertVarAttrSql = db.sql.insertIgnore('variante_atributos', ['variante_id', 'atributo_valor_id']);
       for (const av_id of atributo_valor_ids) {
-        await conn.query(
-          'INSERT IGNORE INTO variante_atributos (variante_id, atributo_valor_id) VALUES (?,?)',
-          [vid, av_id]
-        );
+        await conn.query(insertVarAttrSql, [vid, av_id]);
       }
     }
 

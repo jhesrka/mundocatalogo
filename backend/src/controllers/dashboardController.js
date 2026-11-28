@@ -1,17 +1,40 @@
 const db = require('../config/database');
 const { ok, fail } = require('../utils/response');
 
+function startOfToday() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function startOfMonth() {
+  const d = new Date();
+  d.setDate(1);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function daysAgo(n) {
+  const d = startOfToday();
+  d.setDate(d.getDate() - n);
+  return d;
+}
+
 exports.resumen = async (req, res) => {
   try {
+    const hoyInicio = startOfToday();
+    const mesInicio = startOfMonth();
+
     // KPIs principales
     const [[ventas_hoy]] = await db.query(
       `SELECT COALESCE(SUM(total),0) AS total, COUNT(*) AS pedidos
-       FROM pedidos WHERE DATE(created_at) = CURDATE() AND estado NOT IN ('cancelado','devuelto')`
+       FROM pedidos WHERE created_at >= ? AND estado NOT IN ('cancelado','devuelto')`,
+      [hoyInicio]
     );
     const [[ventas_mes]] = await db.query(
       `SELECT COALESCE(SUM(total),0) AS total, COUNT(*) AS pedidos
-       FROM pedidos WHERE MONTH(created_at) = MONTH(CURDATE()) AND YEAR(created_at) = YEAR(CURDATE())
-       AND estado NOT IN ('cancelado','devuelto')`
+       FROM pedidos WHERE created_at >= ? AND estado NOT IN ('cancelado','devuelto')`,
+      [mesInicio]
     );
     const [[total_productos]] = await db.query(
       'SELECT COUNT(*) AS total FROM productos WHERE activo = 1'
@@ -44,26 +67,30 @@ exports.resumen = async (req, res) => {
 
 exports.ventasPorDia = async (req, res) => {
   try {
-    const { dias = 30 } = req.query;
+    const dias = parseInt(req.query.dias, 10) || 30;
+    const desde = daysAgo(dias);
+    const fechaExpr = db.sql.dateOnly('created_at');
     const [rows] = await db.query(
-      `SELECT DATE(created_at) AS fecha,
+      `SELECT ${fechaExpr} AS fecha,
               COALESCE(SUM(total),0) AS total_ventas,
               COUNT(*) AS num_pedidos
        FROM pedidos
-       WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+       WHERE created_at >= ?
        AND estado NOT IN ('cancelado','devuelto')
-       GROUP BY DATE(created_at)
+       GROUP BY ${fechaExpr}
        ORDER BY fecha ASC`,
-      [parseInt(dias)]
+      [desde]
     );
     return ok(res, { data: rows });
   } catch (err) {
+    console.error(err);
     return fail(res, 'Error al obtener ventas por día', 500);
   }
 };
 
 exports.ventasPorCategoria = async (req, res) => {
   try {
+    const desde = daysAgo(30);
     const [rows] = await db.query(
       `SELECT c.nombre AS categoria, COALESCE(SUM(pi.subtotal),0) AS total_ventas,
               SUM(pi.cantidad) AS unidades
@@ -72,13 +99,15 @@ exports.ventasPorCategoria = async (req, res) => {
        JOIN categorias c  ON c.id = p.categoria_id
        JOIN pedidos pe    ON pe.id = pi.pedido_id
        WHERE pe.estado NOT IN ('cancelado','devuelto')
-       AND pe.created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-       GROUP BY c.id
+       AND pe.created_at >= ?
+       GROUP BY c.id, c.nombre
        ORDER BY total_ventas DESC
-       LIMIT 10`
+       LIMIT 10`,
+      [desde]
     );
     return ok(res, { data: rows });
   } catch (err) {
+    console.error(err);
     return fail(res, 'Error', 500);
   }
 };
@@ -92,12 +121,13 @@ exports.topClientes = async (req, res) => {
        FROM pedidos p
        JOIN clientes c ON c.id = p.cliente_id
        WHERE p.estado NOT IN ('cancelado','devuelto')
-       GROUP BY c.id
+       GROUP BY c.id, c.nombres, c.apellidos, c.email
        ORDER BY total_gastado DESC
        LIMIT 10`
     );
     return ok(res, { data: rows });
   } catch (err) {
+    console.error(err);
     return fail(res, 'Error', 500);
   }
 };
@@ -144,6 +174,7 @@ exports.bajoStock = async (req, res) => {
 
 exports.productosTop = async (req, res) => {
   try {
+    const desde = daysAgo(30);
     const [rows] = await db.query(
       `SELECT p.id, p.nombre, p.imagen_principal,
               COALESCE(SUM(pi.cantidad),0) AS unidades_vendidas,
@@ -152,13 +183,15 @@ exports.productosTop = async (req, res) => {
        JOIN productos p ON p.id = pi.producto_id
        JOIN pedidos pe  ON pe.id = pi.pedido_id
        WHERE pe.estado NOT IN ('cancelado','devuelto')
-         AND pe.created_at >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
-       GROUP BY p.id
+         AND pe.created_at >= ?
+       GROUP BY p.id, p.nombre, p.imagen_principal
        ORDER BY unidades_vendidas DESC
-       LIMIT 5`
+       LIMIT 5`,
+      [desde]
     );
     return ok(res, { data: rows });
   } catch (err) {
+    console.error(err);
     return fail(res, 'Error', 500);
   }
 };

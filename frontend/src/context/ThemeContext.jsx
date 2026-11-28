@@ -4,6 +4,7 @@ import { applyCachedTheme, applyTheme, BUTTON_STYLES } from '../utils/theme';
 import { parseBeneficios } from '../utils/beneficios';
 import { parseRedesSociales } from '../utils/redesSociales';
 import { parsePoliticas } from '../utils/politicas';
+import { imgUrl } from '../utils/imgUrl';
 
 const ThemeContext = createContext(null);
 const CONFIG_CACHE_KEY = 'tienda_store_config_cache';
@@ -74,6 +75,35 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     refreshTheme();
   }, [refreshTheme]);
+
+  // Sincronizar favicon y título de pestaña
+  useEffect(() => {
+    const href = storeConfig.tienda_favicon ? imgUrl(storeConfig.tienda_favicon) : '/favicon.svg';
+    const ext = href.split('?')[0].split('.').pop()?.toLowerCase();
+    const mime =
+      ext === 'svg' ? 'image/svg+xml' :
+      ext === 'png' ? 'image/png' :
+      ext === 'webp' ? 'image/webp' :
+      ext === 'ico' ? 'image/x-icon' : '';
+
+    // Reemplazar nodos existentes para que Chrome/Brave actualicen el ícono al instante
+    document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
+
+    const iconLink = document.createElement('link');
+    iconLink.rel = 'icon';
+    if (mime) iconLink.type = mime;
+    iconLink.href = href;
+    document.head.appendChild(iconLink);
+
+    const appleLink = document.createElement('link');
+    appleLink.rel = 'apple-touch-icon';
+    appleLink.href = href;
+    document.head.appendChild(appleLink);
+
+    if (storeConfig.tienda_nombre) {
+      document.title = storeConfig.tienda_nombre;
+    }
+  }, [storeConfig.tienda_favicon, storeConfig.tienda_nombre]);
 
   const setThemePreview = useCallback((nuevoTema, nuevoColor, nuevoBtnColor, nuevoBtnEstilo) => {
     const t = nuevoTema ?? tema;

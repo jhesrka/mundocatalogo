@@ -72,8 +72,9 @@ exports.obtener = async (req, res) => {
     );
 
     // Variantes con sus atributos
+    const attrConcat = db.sql.groupConcat(['a.nombre', "':'", 'av.valor'], ' | ');
     const [variantes] = await db.query(
-      `SELECT v.*, GROUP_CONCAT(CONCAT(a.nombre,':', av.valor) SEPARATOR ' | ') AS atributos
+      `SELECT v.*, ${attrConcat} AS atributos
        FROM producto_variantes v
        LEFT JOIN variante_atributos va ON va.variante_id = v.id
        LEFT JOIN atributo_valores av   ON av.id = va.atributo_valor_id
@@ -145,7 +146,7 @@ exports.crear = async (req, res) => {
     return ok(res, { data: { id: result.insertId } }, 'Producto creado', 201);
   } catch (err) {
     console.error(err);
-    if (err.code === 'ER_DUP_ENTRY') return fail(res, 'El código del producto ya existe');
+    if (err.code === 'ER_DUP_ENTRY' || err.code === '23505') return fail(res, 'El código del producto ya existe');
     return fail(res, 'Error al crear producto', 500);
   }
 };

@@ -18,7 +18,8 @@ import ProductDetailModal  from './ProductDetailModal';
 import CartCheckoutModal   from './CartCheckoutModal';
 import SmartSearch         from './SmartSearch';
 import { ScrollProgressBar } from '../ui/MotionPrimitives';
-import tiendaApi           from '../../services/tiendaApi';
+import StoreLogo             from '../ui/StoreLogo';
+import tiendaApi             from '../../services/tiendaApi';
 
 export default function TiendaLayout() {
   const { totalItems }                = useCart();
@@ -86,13 +87,15 @@ export default function TiendaLayout() {
         <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12">
           <div className="flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3 py-3">
             {/* Logo */}
-            <Link to="/tienda" className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                <MdStore className="text-white text-lg sm:text-xl" />
-              </div>
-              <span className="font-bold text-base sm:text-lg lg:text-xl text-gray-800 truncate max-w-[175px] sm:max-w-[220px] lg:max-w-none">
-                {storeConfig?.tienda_nombre || 'TiendaOnline'}
-              </span>
+            <Link to="/tienda" className="flex items-center min-w-0">
+              <StoreLogo
+                logo={storeConfig?.tienda_logo}
+                nombre={storeConfig?.tienda_nombre || 'TiendaOnline'}
+                modo={storeConfig?.tienda_logo_modo || 'auto'}
+                fondo={storeConfig?.tienda_logo_fondo || 'auto'}
+                variant="header"
+                accent={colorPrimario || '#059669'}
+              />
             </Link>
 
             {/* Smart Search */}
@@ -330,41 +333,15 @@ export default function TiendaLayout() {
               <div className="flex flex-col lg:flex-row lg:items-center gap-8 lg:gap-10">
                 {/* Marca y descripción */}
                 <div className="lg:w-[34%] space-y-3.5">
-                  <Link to="/tienda" className="inline-flex items-center gap-3.5 group">
-                    {storeConfig?.tienda_logo ? (
-                      <div
-                        className="p-[1.5px] rounded-2xl transition-transform duration-300 group-hover:scale-105"
-                        style={{
-                          background: `linear-gradient(135deg, ${accent}, ${accent}44)`,
-                          boxShadow: `0 8px 24px -6px ${accent}44`,
-                        }}
-                      >
-                        <img
-                          src={imgUrl(storeConfig.tienda_logo)}
-                          alt={storeConfig?.tienda_nombre || 'Tienda'}
-                          className="w-12 h-12 rounded-[14px] object-cover bg-[#080f1d]"
-                        />
-                      </div>
-                    ) : (
-                      <div
-                        className="w-12 h-12 rounded-2xl flex items-center justify-center transition-transform duration-300 group-hover:scale-105"
-                        style={{
-                          background: `linear-gradient(135deg, ${accent}, ${accent}bb)`,
-                          boxShadow: `0 8px 24px -4px ${accent}55, inset 0 1px 1px rgba(255,255,255,0.4)`,
-                        }}
-                      >
-                        <MdStore className="text-slate-950 text-2xl" />
-                      </div>
-                    )}
-                    <div>
-                      <span className="block text-white font-extrabold text-xl sm:text-2xl tracking-tight leading-none">
-                        {storeConfig?.tienda_nombre || 'TiendaOnline'}
-                      </span>
-                      <span
-                        className="block h-[2px] w-14 mt-1.5 rounded-full"
-                        style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }}
-                      />
-                    </div>
+                  <Link to="/tienda" className="inline-flex items-center group">
+                    <StoreLogo
+                      logo={storeConfig?.tienda_logo}
+                      nombre={storeConfig?.tienda_nombre || 'TiendaOnline'}
+                      modo={storeConfig?.tienda_logo_modo || 'auto'}
+                      fondo={storeConfig?.tienda_logo_fondo || 'auto'}
+                      variant="footer"
+                      accent={accent}
+                    />
                   </Link>
 
                   <p className="text-[13.5px] text-slate-300/85 leading-relaxed max-w-sm">

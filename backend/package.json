@@ -5,7 +5,9 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "db:setup": "node setup-db.js",
+    "db:setup:prod": "node setup-db.js --no-demo"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -16,6 +18,7 @@
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.1",
     "mysql2": "^3.9.4",
+    "pg": "^8.23.1",
     "slugify": "^1.6.6"
   },
   "devDependencies": {
