@@ -247,16 +247,18 @@ export default function SmartSearch({ categorias = [] }) {
                         {p.categoria}{p.marca ? ` · ${p.marca}` : ''}
                       </p>
                     </div>
-                    <div className="text-right flex-shrink-0">
-                      <span className="text-sm font-bold text-indigo-600">
-                        {fmt(p.precio_oferta || p.precio_venta)}
-                      </span>
-                      {p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) && (
-                        <span className="block text-[11px] text-slate-400 line-through">
-                          {fmt(p.precio_venta)}
+                    {Number(p.precio_venta) > 0 && (
+                      <div className="text-right flex-shrink-0">
+                        <span className="text-sm font-bold text-indigo-600">
+                          {fmt(p.precio_oferta || p.precio_venta)}
                         </span>
-                      )}
-                    </div>
+                        {p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) && (
+                          <span className="block text-[11px] text-slate-400 line-through">
+                            {fmt(p.precio_venta)}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </button>
                 ))}
               </div>

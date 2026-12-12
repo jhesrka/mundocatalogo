@@ -240,7 +240,7 @@ export default function InventarioPage() {
         </div>
 
         {tab === 'inventario' && (
-          <div className="relative flex-1 max-w-sm">
+          <div className="relative flex-1 w-full lg:max-w-sm">
             <MdSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg" />
             <input
               type="text"
@@ -270,12 +270,12 @@ export default function InventarioPage() {
             <table className="w-full">
               <thead className="bg-slate-50/90 border-b border-slate-100">
                 <tr>
-                  <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Producto</th>
-                  <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Código</th>
-                  <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Almacén</th>
-                  <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Stock Actual</th>
-                  <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Stock Mínimo</th>
-                  <th className="text-right px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acción</th>
+                  <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Producto</th>
+                  <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Código</th>
+                  <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Almacén</th>
+                  <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Stock Actual</th>
+                  <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Stock Mínimo</th>
+                  <th className="text-right px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -288,22 +288,22 @@ export default function InventarioPage() {
                   </tr>
                 ) : alertas.map(a => (
                   <tr key={a.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-6 py-4 font-semibold text-slate-800">{a.producto}</td>
-                    <td className="px-6 py-4 hidden sm:table-cell">
+                    <td className="px-3 sm:px-6 py-4 font-semibold text-slate-800">{a.producto}</td>
+                    <td className="px-3 sm:px-6 py-4 hidden sm:table-cell">
                       <code className="text-xs font-mono bg-slate-100 border border-slate-200/70 px-2.5 py-1 rounded-lg text-slate-600">
                         {a.codigo}
                       </code>
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-500 hidden md:table-cell">{a.almacen}</td>
-                    <td className="px-6 py-4">
+                    <td className="px-3 sm:px-6 py-4 text-sm text-slate-500 hidden md:table-cell">{a.almacen}</td>
+                    <td className="px-3 sm:px-6 py-4">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200/70">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                         {a.stock_actual}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-500 hidden sm:table-cell">{a.stock_minimo}</td>
-                    <td className="px-6 py-4 text-right">
-                      <button onClick={() => abrirMovimiento(a, 'entrada')} className="btn-success btn-sm inline-flex items-center gap-1">
+                    <td className="px-3 sm:px-6 py-4 text-sm text-slate-500 hidden sm:table-cell">{a.stock_minimo}</td>
+                    <td className="px-3 sm:px-6 py-4 text-right">
+                      <button onClick={() => abrirMovimiento(a, 'entrada')} className="btn-success btn-sm inline-flex items-center gap-1 whitespace-nowrap">
                         <MdAdd /> Reponer stock
                       </button>
                     </td>
@@ -329,13 +329,13 @@ export default function InventarioPage() {
                 <table className="w-full">
                   <thead className="bg-slate-50/90 border-b border-slate-100">
                     <tr>
-                      <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Producto</th>
-                      <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Código</th>
-                      <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Almacén</th>
-                      <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Stock</th>
-                      <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Mínimo</th>
-                      <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden xl:table-cell">Ubicación</th>
-                      <th className="text-right px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
+                      <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Producto</th>
+                      <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Código</th>
+                      <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden lg:table-cell">Almacén</th>
+                      <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Stock</th>
+                      <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Mínimo</th>
+                      <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden xl:table-cell">Ubicación</th>
+                      <th className="text-right px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -347,24 +347,24 @@ export default function InventarioPage() {
                       </tr>
                     ) : visibleItems.map(inv => (
                       <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-6 py-3.5">
+                        <td className="px-3 sm:px-6 py-3.5">
                           <div>
                             <p className="font-semibold text-slate-800">{inv.producto}</p>
                             {inv.sku_variante && <p className="text-xs text-slate-400 font-mono">{inv.sku_variante}</p>}
                           </div>
                         </td>
-                        <td className="px-6 py-3.5 hidden md:table-cell">
+                        <td className="px-3 sm:px-6 py-3.5 hidden md:table-cell">
                           <code className="text-xs font-mono bg-slate-100 border border-slate-200/70 px-2.5 py-1 rounded-lg text-slate-600">
                             {inv.codigo}
                           </code>
                         </td>
-                        <td className="px-6 py-3.5 text-sm text-slate-500 hidden lg:table-cell">{inv.almacen_nombre}</td>
-                        <td className="px-6 py-3.5">
+                        <td className="px-3 sm:px-6 py-3.5 text-sm text-slate-500 hidden lg:table-cell">{inv.almacen_nombre}</td>
+                        <td className="px-3 sm:px-6 py-3.5">
                           <StockBadge stock={inv.stock_actual} min={inv.stock_minimo} />
                         </td>
-                        <td className="px-6 py-3.5 text-sm text-slate-500 hidden sm:table-cell">{inv.stock_minimo}</td>
-                        <td className="px-6 py-3.5 text-sm text-slate-400 hidden xl:table-cell">{inv.ubicacion || '—'}</td>
-                        <td className="px-6 py-3.5">
+                        <td className="px-3 sm:px-6 py-3.5 text-sm text-slate-500 hidden sm:table-cell">{inv.stock_minimo}</td>
+                        <td className="px-3 sm:px-6 py-3.5 text-sm text-slate-400 hidden xl:table-cell">{inv.ubicacion || '—'}</td>
+                        <td className="px-3 sm:px-6 py-3.5">
                           <div className="flex items-center gap-1 justify-end">
                             <button
                               type="button"
@@ -399,14 +399,14 @@ export default function InventarioPage() {
               </div>
 
               {/* Footer Paginación (10 por página) */}
-              <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <p className="text-xs text-slate-500">
                   Mostrando <span className="font-semibold text-slate-700">{invFrom}–{invTo}</span> de{' '}
                   <span className="font-semibold text-slate-700">{totalInv}</span> registros
                 </p>
 
                 {invTotalPages > 1 && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
                     <button
                       type="button"
                       disabled={invPage <= 1}
@@ -578,14 +578,14 @@ export default function InventarioPage() {
                 </div>
 
                 {/* Paginación Historial (10 por página) */}
-                <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
                   <p className="text-xs text-slate-500">
                     Mostrando <span className="font-semibold text-slate-700">{histFrom}–{histTo}</span> de{' '}
                     <span className="font-semibold text-slate-700">{totalHist}</span> movimientos
                   </p>
 
                   {histTotalPages > 1 && (
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
                       <button
                         type="button"
                         disabled={histPage <= 1}
@@ -635,9 +635,9 @@ export default function InventarioPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden animate-modal-pop"
+            className="bg-white rounded-3xl w-full max-w-sm max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-modal-pop"
           >
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 flex-shrink-0">
               <div className="min-w-0">
                 <h2 className="text-base font-bold text-slate-800">Registrar Movimiento</h2>
                 <p className="text-xs text-slate-500 truncate">{modal.producto}</p>
@@ -651,7 +651,7 @@ export default function InventarioPage() {
                 <MdClose className="text-lg" />
               </button>
             </div>
-            <form onSubmit={registrarMovimiento} className="p-6 space-y-4">
+            <form onSubmit={registrarMovimiento} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="label">Tipo de movimiento</label>
                 <select

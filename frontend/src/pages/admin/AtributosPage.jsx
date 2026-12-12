@@ -264,7 +264,7 @@ export default function AtributosPage() {
                 return (
                   <div key={a.id} className="transition-colors">
                     <div
-                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-6 py-4 cursor-pointer hover:bg-slate-50/80 transition"
+                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 sm:px-6 py-4 cursor-pointer hover:bg-slate-50/80 transition"
                       onClick={() => toggleExpand(a.id)}
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -299,7 +299,7 @@ export default function AtributosPage() {
                     </div>
 
                     {isOpen && (
-                      <div className="border-t border-slate-100 bg-slate-50/50 px-6 py-4">
+                      <div className="border-t border-slate-100 bg-slate-50/50 px-4 sm:px-6 py-4">
                         {!valCount ? (
                           <p className="text-sm text-slate-400 italic">Sin valores — agrega el primero con el botón "+ Valor"</p>
                         ) : (
@@ -331,14 +331,14 @@ export default function AtributosPage() {
             </div>
 
             {/* Footer de Paginación (6 por página) */}
-            <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
               <p className="text-xs text-slate-500">
                 Mostrando <span className="font-semibold text-slate-700">{showingFrom}–{showingTo}</span> de{' '}
                 <span className="font-semibold text-slate-700">{filtrados.length}</span> atributos
               </p>
 
               {totalPages > 1 && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
                     disabled={currentPage === 1}
@@ -386,9 +386,9 @@ export default function AtributosPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-modal-pop"
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-sm max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop"
           >
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <MdTune className="text-lg" />
@@ -404,7 +404,7 @@ export default function AtributosPage() {
                 <MdClose className="text-lg" />
               </button>
             </div>
-            <form onSubmit={handleCreateAtrib} className="p-6 space-y-4">
+            <form onSubmit={handleCreateAtrib} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="label">Nombre *</label>
                 <input
@@ -457,9 +457,9 @@ export default function AtributosPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-sm overflow-hidden animate-modal-pop"
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-sm max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop"
           >
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 flex-shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
                   <MdLabel className="text-lg" />
@@ -477,7 +477,7 @@ export default function AtributosPage() {
                 <MdClose className="text-lg" />
               </button>
             </div>
-            <form onSubmit={handleCreateValor} className="p-6 space-y-4">
+            <form onSubmit={handleCreateValor} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="label">Valor *</label>
                 <input

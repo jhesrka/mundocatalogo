@@ -223,13 +223,13 @@ export default function ImageUpload({ value, onChange, tipo = 'productos', label
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
           title="Haz clic o arrastra una imagen para cambiarla"
-          className="relative group inline-block cursor-pointer rounded-xl overflow-hidden border border-slate-200 shadow-sm"
+          className="relative group inline-block max-w-full cursor-pointer rounded-xl overflow-hidden border border-slate-200 shadow-sm"
         >
           <img src={value} alt="preview"
             className={
               tipo === 'general'
-                ? 'w-44 h-28 object-contain bg-slate-50 p-2 transition-transform duration-200 group-hover:scale-105'
-                : 'w-40 h-40 object-cover transition-transform duration-200 group-hover:scale-105'
+                ? 'w-44 max-w-full h-28 object-contain bg-slate-50 p-2 transition-transform duration-200 group-hover:scale-105'
+                : 'w-40 max-w-full h-40 object-cover transition-transform duration-200 group-hover:scale-105'
             } />
           {uploading ? (
             <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center gap-1.5 text-white">
@@ -237,7 +237,7 @@ export default function ImageUpload({ value, onChange, tipo = 'productos', label
               <span className="text-[11px] font-medium">Subiendo...</span>
             </div>
           ) : (
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent p-2 pt-6 flex items-center justify-center gap-1 text-white text-xs font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent p-2 pt-6 flex items-center justify-center gap-1 text-white text-xs font-medium opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
               <MdCloudUpload className="text-sm" />
               <span>Cambiar imagen</span>
             </div>
@@ -253,7 +253,7 @@ export default function ImageUpload({ value, onChange, tipo = 'productos', label
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
           onClick={() => inputRef.current?.click()}
-          className="w-full border-2 border-dashed border-slate-300 rounded-xl p-8 text-center
+          className="w-full border-2 border-dashed border-slate-300 rounded-xl p-5 sm:p-6 lg:p-8 text-center
                      cursor-pointer hover:border-indigo-400 hover:bg-indigo-50 transition-all group"
         >
           {uploading ? (

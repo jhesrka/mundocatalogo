@@ -4,6 +4,7 @@ const { authMiddleware } = require("../middlewares/auth");
 // Rutas publicas
 router.use("/auth",   require("./auth"));
 router.use("/tienda", require("./tienda"));
+router.use("/pwa",    require("./pwa"));
 
 // Rutas protegidas
 router.use("/productos",    authMiddleware, require("./productos"));

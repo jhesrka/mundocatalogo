@@ -8,6 +8,7 @@ const db      = require('../config/database');
 const bcrypt  = require('bcryptjs');
 const jwt     = require('jsonwebtoken');
 const { ok, fail, paginate } = require('../utils/response');
+const { enviarPushAdmins } = require('../utils/webPush');
 
 // ─── Middleware auth CLIENTE ──────────────────────────────
 const clienteAuth = (req, res, next) => {
@@ -576,6 +577,26 @@ router.post('/pedidos', async (req, res) => {
     }
 
     await conn.commit();
+
+    // Notificar en segundo plano a los dispositivos Admin suscritos (no bloquea la respuesta al cliente)
+    (async () => {
+      try {
+        const [[cfgMoneda]] = await db.query("SELECT valor FROM configuracion WHERE clave = 'tienda_moneda_simbolo'");
+        const [[pendRow]] = await db.query("SELECT COUNT(*) AS cnt FROM pedidos WHERE estado = 'pendiente'");
+        const sim = cfgMoneda?.valor || '$';
+        const clienteLabel = `${nombres || ''} ${apellidos || ''}`.trim() || 'Cliente';
+        await enviarPushAdmins({
+          title: `🛒 Nuevo pedido #${numero}`,
+          body: `${clienteLabel} · ${sim} ${Number(total || 0).toFixed(2)}`,
+          url: '/admin/pedidos',
+          tag: `pedido-${pedido_id}`,
+          badgeCount: Number(pendRow?.cnt || 1),
+        });
+      } catch (pushErr) {
+        console.error('Error preparando push de nuevo pedido:', pushErr.message);
+      }
+    })();
+
     return ok(res, { data: { numero, pedido_id, total, descuento_monto } }, 'Pedido creado', 201);
   } catch (e) {
     await conn.rollback();

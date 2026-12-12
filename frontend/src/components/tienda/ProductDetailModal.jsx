@@ -241,7 +241,7 @@ export default function ProductDetailModal() {
                     </span>
                   )}
                   {Boolean(prod.destacado) && (
-                    <span className="absolute top-3 right-3 bg-yellow-400 text-yellow-900 text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow">
+                    <span className="absolute top-3 right-14 md:right-3 bg-yellow-400 text-yellow-900 text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow">
                       <MdStar className="text-sm" /> TOP
                     </span>
                   )}
@@ -320,12 +320,14 @@ export default function ProductDetailModal() {
                   )}
                 </div>
 
-                <div className="flex items-end gap-3 pt-1">
-                  <span className="text-3xl md:text-4xl font-extrabold text-indigo-600">{fmt(precioActivo)}</span>
-                  {descuento && (
-                    <span className="text-lg text-gray-400 line-through mb-1">{fmt(precioOriginal)}</span>
-                  )}
-                </div>
+                {Number(precioActivo) > 0 && (
+                  <div className="flex items-end gap-3 pt-1">
+                    <span className="text-3xl md:text-4xl font-extrabold text-indigo-600">{fmt(precioActivo)}</span>
+                    {descuento && (
+                      <span className="text-lg text-gray-400 line-through mb-1">{fmt(precioOriginal)}</span>
+                    )}
+                  </div>
+                )}
 
                 <div className="text-gray-600 text-sm leading-relaxed">
                   {prod.descripcion_corta && <span>{prod.descripcion_corta} </span>}
@@ -373,7 +375,7 @@ export default function ProductDetailModal() {
                 ))}
 
                 {/* Cantidad + Agregar */}
-                <div className="flex items-center gap-2 sm:gap-3 pt-2 flex-nowrap">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 pt-2">
                   <div className="inline-flex items-center gap-2 sm:gap-3 bg-gray-100 rounded-xl px-2.5 sm:px-3 py-2 flex-shrink-0">
                     <button
                       type="button"
@@ -388,24 +390,30 @@ export default function ProductDetailModal() {
                     >+</button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleAgregar}
-                    disabled={stockActual === 0}
-                    className={`flex-1 min-w-0 py-3 sm:py-3.5 px-3 sm:px-6 text-sm sm:text-base font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 ${
-                      stockActual === 0
-                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none btn-store-outline'
+                  {Number(precioActivo) > 0 ? (
+                    <button
+                      type="button"
+                      onClick={handleAgregar}
+                      disabled={stockActual === 0}
+                      className={`flex-1 min-w-[165px] py-3 sm:py-3.5 px-3 sm:px-6 text-xs sm:text-base font-bold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap transition shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 ${
+                        stockActual === 0
+                          ? 'bg-slate-200 text-slate-400 cursor-not-allowed shadow-none btn-store-outline'
+                          : agregado
+                          ? 'bg-emerald-600 text-white btn-store-outline'
+                          : 'btn-store'
+                      }`}
+                    >
+                      {stockActual === 0
+                        ? 'Producto agotado'
                         : agregado
-                        ? 'bg-emerald-600 text-white btn-store-outline'
-                        : 'btn-store'
-                    }`}
-                  >
-                    {stockActual === 0
-                      ? 'Producto agotado'
-                      : agregado
-                      ? <><MdCheck className="text-xl" /> ¡Agregado!</>
-                      : <><MdShoppingCart className="text-xl" /> Agregar al carrito</>}
-                  </button>
+                        ? <><MdCheck className="text-xl" /> ¡Agregado!</>
+                        : <><MdShoppingCart className="text-xl" /> Agregar al carrito</>}
+                    </button>
+                  ) : (
+                    <span className="flex-1 py-3 px-4 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold text-center">
+                      Precio disponible bajo consulta
+                    </span>
+                  )}
                 </div>
 
               </div>
@@ -434,7 +442,9 @@ export default function ProductDetailModal() {
                       </div>
                       <div className="p-2.5">
                         <p className="text-xs font-medium text-gray-800 line-clamp-2">{r.nombre}</p>
-                        <p className="text-indigo-600 font-bold text-xs mt-1">{fmt(r.precio_oferta || r.precio_venta)}</p>
+                        {Number(r.precio_venta) > 0 && (
+                          <p className="text-indigo-600 font-bold text-xs mt-1">{fmt(r.precio_oferta || r.precio_venta)}</p>
+                        )}
                       </div>
                     </button>
                   ))}
@@ -447,7 +457,7 @@ export default function ProductDetailModal() {
 
         {/* Barra inferior limpia cuando hay productos en el carrito */}
         {!loading && prod && totalItems > 0 && (
-          <div className="border-t border-slate-200 bg-slate-50/95 backdrop-blur px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-t border-slate-200 bg-slate-50/95 backdrop-blur px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-sm text-slate-700">
               <span className="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
                 <MdShoppingCart className="text-base" />
@@ -458,18 +468,18 @@ export default function ProductDetailModal() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="w-full sm:w-auto flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={closeProductModal}
-                className="btn-store-outline px-4 py-2 text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition"
+                className="btn-store-outline flex-1 sm:flex-initial justify-center px-3.5 sm:px-4 py-2 text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition"
               >
                 Seguir comprando
               </button>
               <button
                 type="button"
                 onClick={() => { closeProductModal(); openCartModal(1); }}
-                className="btn-store px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:shadow"
+                className="btn-store flex-1 sm:flex-initial justify-center px-3.5 sm:px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:shadow"
               >
                 Finalizar compra <MdArrowForward />
               </button>

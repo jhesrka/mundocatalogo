@@ -10,13 +10,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
       #loading-fallback {
+        --splash-light: #6ee7b7;
+        --splash-base: #10b981;
+        --splash-mid: #065f46;
+        --splash-dark: #022c22;
+        --splash-deep: #0f172a;
+        --splash-glow: rgba(16, 185, 129, 0.35);
         position: fixed;
         inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(circle at 50% 35%, #065f46 0%, #022c22 55%, #0f172a 100%);
+        background: radial-gradient(circle at 50% 35%, var(--splash-mid) 0%, var(--splash-dark) 55%, var(--splash-deep) 100%);
         color: #f8fafc;
         font-family: Inter, system-ui, -apple-system, sans-serif;
         z-index: 9999;
@@ -34,21 +40,21 @@
         text-align: center;
         padding: 32px 40px;
         border-radius: 24px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        backdrop-filter: blur(12px);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(14px);
         box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
       }
       .splash-logo {
         width: 56px;
         height: 56px;
         border-radius: 16px;
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        background: linear-gradient(135deg, var(--splash-light) 0%, var(--splash-base) 100%);
         display: flex;
         align-items: center;
         justify-content: center;
         margin-bottom: 16px;
-        box-shadow: 0 10px 24px rgba(16, 185, 129, 0.35);
+        box-shadow: 0 10px 24px var(--splash-glow);
       }
       .splash-title {
         font-size: 22px;
@@ -60,21 +66,21 @@
       .splash-sub {
         margin: 6px 0 20px;
         font-size: 13px;
-        color: #a7f3d0;
+        color: rgba(248, 250, 252, 0.78);
         font-weight: 500;
       }
       .splash-bar-track {
         width: 180px;
         height: 4px;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.14);
         overflow: hidden;
       }
       .splash-bar-fill {
         width: 45%;
         height: 100%;
         border-radius: 999px;
-        background: linear-gradient(90deg, #34d399, #10b981);
+        background: linear-gradient(90deg, var(--splash-light), var(--splash-base));
         animation: splashSlide 1.1s ease-in-out infinite;
       }
       @keyframes splashSlide {
@@ -92,7 +98,7 @@
             <line x1="7" y1="7" x2="7.01" y2="7" />
           </svg>
         </div>
-        <h1 class="splash-title">TiendaOnline CRM</h1>
+        <h1 id="splash-title" class="splash-title">TiendaOnline CRM</h1>
         <p class="splash-sub">Cargando aplicación...</p>
         <div class="splash-bar-track">
           <div class="splash-bar-fill"></div>
@@ -105,6 +111,44 @@
         var fb = document.getElementById('loading-fallback');
         var root = document.getElementById('root');
         if (!fb || !root) return;
+
+        // Aplicar color global y nombre guardados antes del primer paint
+        try {
+          var PRESETS = {
+            esmeralda: '#059669',
+            terracota: '#ea580c',
+            carmesi:   '#e11d48',
+            rosa:      '#db2777',
+            carbon:    '#18181b',
+            indigo:    '#4f46e5',
+          };
+          var rawTheme = localStorage.getItem('tienda_theme_cache');
+          if (rawTheme) {
+            var t = JSON.parse(rawTheme);
+            var hex = t.tema === 'personalizado' ? (t.customHex || '#059669') : (PRESETS[t.tema] || '#059669');
+            var clean = hex.replace('#', '').trim();
+            if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+              var r = parseInt(clean.slice(0, 2), 16);
+              var g = parseInt(clean.slice(2, 4), 16);
+              var b = parseInt(clean.slice(4, 6), 16);
+              var mix = function (tr, tg, tb, amt) {
+                return 'rgb(' + Math.round(r + (tr - r) * amt) + ',' + Math.round(g + (tg - g) * amt) + ',' + Math.round(b + (tb - b) * amt) + ')';
+              };
+              fb.style.setProperty('--splash-light', mix(255, 255, 255, 0.38));
+              fb.style.setProperty('--splash-base', 'rgb(' + r + ',' + g + ',' + b + ')');
+              fb.style.setProperty('--splash-mid', mix(0, 0, 0, 0.42));
+              fb.style.setProperty('--splash-dark', mix(0, 0, 0, 0.72));
+              fb.style.setProperty('--splash-deep', mix(0, 0, 0, 0.86));
+              fb.style.setProperty('--splash-glow', 'rgba(' + r + ',' + g + ',' + b + ',0.38)');
+            }
+          }
+          var rawCfg = localStorage.getItem('tienda_store_config_cache');
+          if (rawCfg) {
+            var cfg = JSON.parse(rawCfg);
+            var titleEl = document.getElementById('splash-title');
+            if (cfg.tienda_nombre && titleEl) titleEl.textContent = cfg.tienda_nombre;
+          }
+        } catch (e) {}
 
         function hideSplash() {
           fb.classList.add('is-hidden');

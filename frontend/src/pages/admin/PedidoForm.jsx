@@ -104,7 +104,7 @@ export default function PedidoForm() {
           {/* Info del pedido */}
           <div className="card space-y-4">
             <h2 className="font-semibold text-lg border-b pb-2">Información del Pedido</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="label">Cliente</label>
                 <select className="select" value={form.cliente_id}
@@ -172,12 +172,12 @@ export default function PedidoForm() {
               : (
                 <div className="space-y-2">
                   {items.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-3 bg-slate-50 rounded-xl p-3">
-                      <div className="flex-1">
-                        <p className="font-medium text-sm">{item.nombre_producto}</p>
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-3 bg-slate-50 rounded-xl p-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-sm truncate">{item.nombre_producto}</p>
                         <p className="text-xs text-slate-400">{item.sku}</p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
                         <input type="number" min="1" step="0.001" value={item.cantidad}
                           onChange={e => updateItem(idx, 'cantidad', e.target.value)}
                           className="input w-20 text-center text-sm" />
@@ -185,7 +185,7 @@ export default function PedidoForm() {
                         <input type="number" step="0.01" value={item.precio_unitario}
                           onChange={e => updateItem(idx, 'precio_unitario', e.target.value)}
                           className="input w-24 text-sm" />
-                        <span className="font-semibold text-sm w-20 text-right">
+                        <span className="font-semibold text-sm min-w-[70px] text-right">
                           {fmt(item.cantidad * item.precio_unitario * (1 - (item.descuento_pct || 0) / 100))}
                         </span>
                         <button type="button" onClick={() => quitarItem(idx)}

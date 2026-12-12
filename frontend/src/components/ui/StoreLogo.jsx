@@ -65,7 +65,7 @@ export default function StoreLogo({
     }
     if (variant === 'sidebar') {
       return isWide
-        ? `h-10 max-w-[170px] rounded-xl px-2 py-1 flex items-center justify-center flex-shrink-0 ${surfaceCls}`
+        ? `h-10 max-w-[150px] lg:max-w-[170px] rounded-xl px-2 py-1 flex items-center justify-center flex-shrink-0 ${surfaceCls}`
         : `w-10 h-10 rounded-xl p-1 flex items-center justify-center flex-shrink-0 ${surfaceCls}`;
     }
     if (variant === 'login') {
@@ -81,11 +81,11 @@ export default function StoreLogo({
 
   const titleClass =
     variant === 'footer'
-      ? 'block text-white font-extrabold text-xl sm:text-2xl tracking-tight leading-none'
+      ? 'block text-white font-extrabold text-lg sm:text-xl lg:text-2xl tracking-tight leading-none break-words'
       : variant === 'sidebar'
         ? 'text-white font-extrabold text-base leading-tight tracking-tight truncate'
         : variant === 'login'
-          ? 'text-2xl font-extrabold text-slate-900 tracking-tight'
+          ? 'text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight break-words'
           : 'font-bold text-base sm:text-lg lg:text-xl text-gray-800 truncate max-w-[175px] sm:max-w-[220px] lg:max-w-none';
 
   return (

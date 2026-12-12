@@ -81,10 +81,10 @@ export default function TiendaMiCuenta() {
   // ── Render ─────────────────────────────────────────────
   return (
     <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-10">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-12 lg:grid-cols-4 gap-6">
 
         {/* ── Sidebar ── */}
-        <aside className="md:col-span-1">
+        <aside className="md:col-span-4 lg:col-span-1">
           <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
             {/* Avatar */}
             <div className="px-5 pt-6 pb-4 text-center"
@@ -124,7 +124,7 @@ export default function TiendaMiCuenta() {
         </aside>
 
         {/* ── Contenido ── */}
-        <main className="md:col-span-3">
+        <main className="md:col-span-8 lg:col-span-3">
 
           {/* ─ Mis Pedidos ─ */}
           {tab === 'pedidos' && (
@@ -239,7 +239,7 @@ export default function TiendaMiCuenta() {
           {/* ─ Mi Perfil ─ */}
           {tab === 'perfil' && (
             <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-              <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
+              <div className="px-4 sm:px-6 py-5 border-b border-gray-100 flex items-center justify-between gap-2">
                 <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
                   <MdPerson className="text-indigo-600" /> Mi Perfil
                 </h2>
@@ -251,10 +251,10 @@ export default function TiendaMiCuenta() {
                 )}
               </div>
 
-              <div className="px-6 py-6">
+              <div className="px-4 sm:px-6 py-5 sm:py-6">
                 {editando ? (
                   <form onSubmit={guardarPerfil} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Nombres *</label>
                         <input value={perfil.nombres} onChange={e => setPerfil(p => ({ ...p, nombres: e.target.value }))}
@@ -292,7 +292,7 @@ export default function TiendaMiCuenta() {
                         className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300"
                         placeholder="Lima" />
                     </div>
-                    <div className="flex gap-3 pt-2">
+                    <div className="flex flex-col-reverse sm:flex-row gap-2.5 sm:gap-3 pt-2">
                       <button type="button" onClick={() => setEditando(false)}
                         className="flex-1 flex items-center justify-center gap-2 py-2.5 border border-gray-200 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-50 transition">
                         <MdClose /> Cancelar
@@ -308,14 +308,14 @@ export default function TiendaMiCuenta() {
                   </form>
                 ) : (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {[
                         { label: 'Nombres',   val: cliente.nombres   },
                         { label: 'Apellidos', val: cliente.apellidos },
                       ].map(f => (
                         <div key={f.label}>
                           <p className="text-xs font-medium text-gray-400 mb-1">{f.label}</p>
-                          <p className="text-sm font-semibold text-gray-800 bg-gray-50 px-4 py-3 rounded-xl">{f.val || '—'}</p>
+                          <p className="text-sm font-semibold text-gray-800 bg-gray-50 px-4 py-3 rounded-xl break-all">{f.val || '—'}</p>
                         </div>
                       ))}
                     </div>
@@ -330,7 +330,7 @@ export default function TiendaMiCuenta() {
                           {f.label}
                           {f.note && <span className="text-gray-300">({f.note})</span>}
                         </p>
-                        <p className="text-sm font-semibold text-gray-800 bg-gray-50 px-4 py-3 rounded-xl">{f.val || '—'}</p>
+                        <p className="text-sm font-semibold text-gray-800 bg-gray-50 px-4 py-3 rounded-xl break-all">{f.val || '—'}</p>
                       </div>
                     ))}
                   </div>

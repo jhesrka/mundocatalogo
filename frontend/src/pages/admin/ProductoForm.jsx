@@ -113,12 +113,12 @@ export default function ProductoForm() {
   const guardarProducto = async (crearOtro = false) => {
     if (!form.nombre?.trim()) return toast.error('El nombre es obligatorio');
     if (!form.categoria_id)   return toast.error('Selecciona una categoría');
-    if (!form.precio_venta || parseFloat(form.precio_venta) <= 0) {
-      return toast.error('El precio de venta debe ser mayor a 0');
-    }
 
     setLoading(true);
     const payload = { ...form };
+    if (payload.precio_venta === '' || payload.precio_venta === undefined || payload.precio_venta === null) {
+      payload.precio_venta = 0;
+    }
     ['marca_id', 'unidad_id', 'precio_costo', 'precio_oferta', 'impuesto_pct', 'peso_kg', 'stock_inicial'].forEach(k => {
       if (payload[k] === '' || payload[k] === undefined) payload[k] = null;
     });
@@ -207,7 +207,7 @@ export default function ProductoForm() {
               <div>
                 <label className="label">Categoría <span className="text-red-500">*</span></label>
                 <div className="flex gap-2">
-                  <select className="select flex-1" value={form.categoria_id}
+                  <select className="select flex-1 min-w-0" value={form.categoria_id}
                     onChange={e => set('categoria_id', e.target.value)} required>
                     <option value="">Selecciona una categoría</option>
                     {categorias.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
@@ -232,7 +232,7 @@ export default function ProductoForm() {
               <div>
                 <label className="label">Código / SKU <span className="text-xs font-normal text-slate-400">(auto si se deja vacío)</span></label>
                 <div className="flex gap-2">
-                  <input className="input flex-1 font-mono" placeholder="PROD-001" value={form.codigo}
+                  <input className="input flex-1 min-w-0 font-mono" placeholder="PROD-001" value={form.codigo}
                     onChange={e => set('codigo', e.target.value)} />
                   <button type="button" onClick={generarSku}
                     className="btn-secondary btn-sm whitespace-nowrap" title="Generar código automático">
@@ -266,9 +266,9 @@ export default function ProductoForm() {
             <button
               type="button"
               onClick={() => setMostrarDetalles(v => !v)}
-              className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
+              className="w-full px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
             >
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-semibold text-slate-800 text-base">
                   Más detalles opcionales
                 </h2>
@@ -276,14 +276,14 @@ export default function ProductoForm() {
                   Descripción, marca, unidad, peso, costo, oferta, impuesto ({impuestoPorcentaje}%) y opciones
                 </p>
               </div>
-              <span className="flex items-center gap-1 text-sm font-medium text-indigo-600">
+              <span className="flex items-center gap-1 text-sm font-medium text-indigo-600 flex-shrink-0">
                 {mostrarDetalles ? 'Ocultar' : 'Mostrar'}
                 {mostrarDetalles ? <MdExpandLess className="text-xl" /> : <MdExpandMore className="text-xl" />}
               </span>
             </button>
 
             {mostrarDetalles && (
-              <div className="px-6 pb-6 pt-2 border-t border-slate-100 space-y-6">
+              <div className="px-4 sm:px-6 pb-6 pt-2 border-t border-slate-100 space-y-6">
                 {/* Descripción */}
                 <div className="space-y-4">
                   <div>
@@ -466,7 +466,7 @@ export default function ProductoForm() {
 
       {modalCat && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl animate-fade-in">
+          <div className="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-in">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold text-slate-900">Nueva Categoría</h2>
               <button type="button" onClick={() => setModalCat(false)}

@@ -5,6 +5,7 @@ import { ClienteAuthProvider }           from './context/ClienteAuthContext';
 import { CartProvider }                  from './context/CartContext';
 import { CartModalProvider }             from './context/CartModalContext';
 import { StockAlertProvider }            from './context/StockAlertContext';
+import { OrderAlertProvider }            from './context/OrderAlertContext';
 import { ThemeProvider }                 from './context/ThemeContext';
 
 // ─── Admin layout & páginas ───────────────────────────────
@@ -87,7 +88,15 @@ export default function App() {
               <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route
                 path="/admin"
-                element={<AdminPrivate><StockAlertProvider><AdminLayout /></StockAlertProvider></AdminPrivate>}
+                element={
+                  <AdminPrivate>
+                    <StockAlertProvider>
+                      <OrderAlertProvider>
+                        <AdminLayout />
+                      </OrderAlertProvider>
+                    </StockAlertProvider>
+                  </AdminPrivate>
+                }
               >
                 <Route index                          element={<DashboardPage />} />
                 <Route path="productos"               element={<ProductosPage />} />

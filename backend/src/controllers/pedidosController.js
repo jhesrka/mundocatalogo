@@ -165,36 +165,6 @@ exports.crear = async (req, res) => {
   }
 };
 
-// ── Migración automática de tablas auxiliares ──────────────────────────────
-const ensureTables = async () => {
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS pedido_notas (
-      id           INT AUTO_INCREMENT PRIMARY KEY,
-      pedido_id    INT UNSIGNED NOT NULL,
-      usuario_id   INT UNSIGNED,
-      tipo         ENUM('interna','cliente','sistema') DEFAULT 'interna',
-      contenido    TEXT NOT NULL,
-      created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  `);
-  await db.query(`
-    CREATE TABLE IF NOT EXISTS pedido_historial (
-      id             INT AUTO_INCREMENT PRIMARY KEY,
-      pedido_id      INT UNSIGNED NOT NULL,
-      usuario_id     INT UNSIGNED,
-      estado_antes   VARCHAR(30),
-      estado_despues VARCHAR(30),
-      pago_antes     VARCHAR(30),
-      pago_despues   VARCHAR(30),
-      observacion    TEXT,
-      created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  `);
-};
-ensureTables().catch(console.error);
-
 // PATCH /api/pedidos/:id/estado
 exports.actualizarEstado = async (req, res) => {
   const conn = await db.getConnection();

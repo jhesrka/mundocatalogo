@@ -311,6 +311,17 @@ const TABLES = [
     tipo        VARCHAR(20) DEFAULT 'texto' CHECK (tipo IN ('texto','numero','booleano','json')),
     updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   )`,
+
+  `CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id          SERIAL PRIMARY KEY,
+    usuario_id  INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
+    endpoint    VARCHAR(500) NOT NULL UNIQUE,
+    p256dh      VARCHAR(255) NOT NULL,
+    auth        VARCHAR(255) NOT NULL,
+    user_agent  VARCHAR(255),
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  )`,
 ];
 
 const INDEXES = [

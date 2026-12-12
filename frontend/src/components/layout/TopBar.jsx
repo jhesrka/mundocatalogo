@@ -5,11 +5,13 @@ import {
   MdInventory, MdShoppingBag, MdPerson, MdArrowForward,
   MdHistory, MdDashboard, MdCategory, MdBrandingWatermark,
   MdTune, MdBarChart, MdSettings, MdLocalOffer, MdWarningAmber, MdCheckCircle,
+  MdMenu, MdNotificationsActive, MdVolumeUp, MdVolumeOff,
 } from 'react-icons/md';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { useStoreConfig } from '../../context/ThemeContext';
 import { useStockAlert } from '../../context/StockAlertContext';
+import { useOrderAlert } from '../../context/OrderAlertContext';
 import api from '../../services/api';
 import { imgUrl } from '../../utils/imgUrl';
 import { ButtonSpinner } from '../ui/StoreLoaders';
@@ -57,10 +59,20 @@ function Highlight({ text, query }) {
   );
 }
 
-export default function TopBar() {
+export default function TopBar({ onMenuClick }) {
   const { usuario, logout } = useAuth();
   const { fmt } = useStoreConfig();
   const { count: stockBajoCount = 0 } = useStockAlert() || {};
+  const {
+    pendingCount = 0,
+    pushSupported,
+    pushSubscribed,
+    pushLoading,
+    enablePush,
+    soundMuted,
+    toggleSound,
+  } = useOrderAlert() || {};
+  const totalNotifCount = stockBajoCount + pendingCount;
   const navigate = useNavigate();
 
   const [query, setQuery]         = useState('');
@@ -198,11 +210,24 @@ export default function TopBar() {
 
   return (
     <header
-      className="px-4 sm:px-6 py-3 flex items-center justify-between gap-4 flex-shrink-0 border-b border-white/10 shadow-sm relative z-40"
-      style={{ background: 'linear-gradient(90deg, var(--sidebar-from) 0%, var(--sidebar-via) 65%, var(--sidebar-to) 100%)' }}
+      className="px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 flex-shrink-0 border-b shadow-sm relative z-40"
+      style={{
+        background: 'linear-gradient(90deg, rgb(var(--color-primary-950)) 0%, var(--sidebar-from) 60%, rgb(var(--color-primary-900)) 100%)',
+        borderColor: 'rgb(var(--color-primary-400) / 0.16)',
+      }}
     >
+      {/* Botón menú móvil/tablet */}
+      <button
+        type="button"
+        onClick={onMenuClick}
+        aria-label="Abrir menú"
+        className="lg:hidden p-2 -ml-1 rounded-xl text-white/85 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
+      >
+        <MdMenu className="text-xl" />
+      </button>
+
       {/* Buscador Global Premium */}
-      <div ref={boxRef} className="relative max-w-xl w-full">
+      <div ref={boxRef} className="relative flex-1 min-w-0 max-w-xl">
         <div className="relative">
           <MdSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/70 text-xl pointer-events-none" />
           <input
@@ -213,7 +238,7 @@ export default function TopBar() {
             onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
             onKeyDown={handleKeyDown}
             placeholder="Buscar productos, pedidos, clientes..."
-            className="w-full pl-10 pr-20 py-2 rounded-xl border border-white/15 text-sm bg-white/10 text-white placeholder-white/60 backdrop-blur-sm
+            className="w-full pl-10 pr-10 sm:pr-20 py-2 rounded-xl border border-white/15 text-sm bg-white/10 text-white placeholder-white/60 backdrop-blur-sm
                        focus:outline-none focus:bg-white/15 focus:ring-2 focus:ring-white/30 focus:border-white/35 transition-all"
           />
 
@@ -238,7 +263,7 @@ export default function TopBar() {
 
         {/* Dropdown de resultados */}
         {showDropdown && (
-          <div className="absolute left-0 right-0 mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden z-50 animate-modal-pop">
+          <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:left-0 sm:right-0 sm:top-auto mt-2 bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden z-50 animate-modal-pop">
             {trimmed.length < 2 ? (
               <div className="p-3">
                 <div className="flex items-center justify-between px-2 pb-2">
@@ -451,36 +476,67 @@ export default function TopBar() {
       </div>
 
       {/* Acciones del usuario */}
-      <div className="flex items-center gap-3 flex-shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
         <div ref={notifRef} className="relative">
           <button
             type="button"
             onClick={() => setNotifOpen((v) => !v)}
-            title={stockBajoCount > 0 ? `${stockBajoCount} alertas de stock` : 'Notificaciones'}
+            title={totalNotifCount > 0 ? `${totalNotifCount} notificaciones` : 'Notificaciones'}
             className="relative p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/10 transition-colors"
           >
             <MdNotifications className="text-xl" />
-            {stockBajoCount > 0 && (
+            {totalNotifCount > 0 && (
               <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white/25">
-                {stockBajoCount > 99 ? '99+' : stockBajoCount}
+                {totalNotifCount > 99 ? '99+' : totalNotifCount}
               </span>
             )}
           </button>
 
           {notifOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden z-50 animate-modal-pop">
-              <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between">
+            <div className="fixed inset-x-3 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto mt-2 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden z-50 animate-modal-pop">
+              <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Notificaciones
                 </span>
-                {stockBajoCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
-                    {stockBajoCount} alerta{stockBajoCount !== 1 ? 's' : ''}
-                  </span>
-                )}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={toggleSound}
+                    title={soundMuted ? 'Activar sonido de pedidos' : 'Silenciar sonido de pedidos'}
+                    className="p-1 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                  >
+                    {soundMuted ? <MdVolumeOff className="text-base" /> : <MdVolumeUp className="text-base" />}
+                  </button>
+                  {totalNotifCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                      {totalNotifCount} alerta{totalNotifCount !== 1 ? 's' : ''}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="p-3">
+              <div className="p-3 space-y-2.5">
+                {pendingCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => { setNotifOpen(false); navigate('/admin/pedidos'); }}
+                    className="w-full flex items-start gap-3 p-3 rounded-xl bg-indigo-50/80 hover:bg-indigo-50 border border-indigo-200/70 text-left transition group"
+                  >
+                    <span className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                      <MdShoppingBag className="text-lg" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-slate-800">Pedidos pendientes por atender</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Tienes {pendingCount} pedido{pendingCount !== 1 ? 's' : ''} esperando confirmación.
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 mt-1.5 group-hover:translate-x-0.5 transition-transform">
+                        Atender pedidos <MdArrowForward className="text-xs" />
+                      </span>
+                    </div>
+                  </button>
+                )}
+
                 {stockBajoCount > 0 ? (
                   <button
                     type="button"
@@ -500,19 +556,31 @@ export default function TopBar() {
                       </span>
                     </div>
                   </button>
-                ) : (
-                  <div className="py-5 text-center">
+                ) : pendingCount === 0 && (
+                  <div className="py-4 text-center">
                     <MdCheckCircle className="text-3xl text-emerald-500 mx-auto mb-1.5" />
-                    <p className="text-xs font-semibold text-slate-700">Todo el inventario está al día</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">No hay productos con stock crítico</p>
+                    <p className="text-xs font-semibold text-slate-700">Todo está al día</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Sin pedidos pendientes ni stock crítico</p>
                   </div>
+                )}
+
+                {pushSupported && !pushSubscribed && (
+                  <button
+                    type="button"
+                    disabled={pushLoading}
+                    onClick={enablePush}
+                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold transition"
+                  >
+                    <MdNotificationsActive className="text-base" />
+                    {pushLoading ? 'Activando...' : 'Activar alertas en segundo plano'}
+                  </button>
                 )}
               </div>
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-3 pl-3 border-l border-white/15">
+        <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-white/15">
           <div className="w-9 h-9 bg-white/20 border border-white/25 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-xs">
             {usuario?.nombre?.charAt(0).toUpperCase()}
           </div>

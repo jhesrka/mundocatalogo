@@ -107,10 +107,13 @@ exports.crear = async (req, res) => {
       stock_inicial
     } = req.body;
 
-    if (!nombre || !categoria_id || !precio_venta) {
-      return fail(res, 'Nombre, categoría y precio de venta son requeridos');
+    if (!nombre || !categoria_id) {
+      return fail(res, 'Nombre y categoría son requeridos');
     }
 
+    const precioVentaFinal = precio_venta !== '' && precio_venta !== null && precio_venta !== undefined
+      ? Math.max(0, Number(precio_venta) || 0)
+      : 0;
     const slug = slugify(nombre, { lower: true, strict: true }) + '-' + Date.now();
     const codigoFinal = codigo || `PROD-${Date.now()}`;
 
@@ -121,7 +124,7 @@ exports.crear = async (req, res) => {
         tiene_variantes, imagen_principal, peso_kg, es_perecedero, activo, destacado)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [codigoFinal, nombre, slug, descripcion || null, descripcion_corta || null, categoria_id, marca_id || null,
-       unidad_id || null, precio_costo || 0, precio_venta, precio_oferta || null,
+       unidad_id || null, precio_costo || 0, precioVentaFinal, precio_oferta || null,
        impuesto_pct || 0, tiene_variantes || 0, imagen_principal || null, peso_kg || null, es_perecedero || 0,
        activo !== undefined ? activo : 1, destacado || 0]
     );
@@ -251,5 +254,217 @@ exports.masVendidos = async (req, res) => {
   } catch (err) {
     console.error(err);
     return fail(res, 'Error', 500);
+  }
+};
+
+// POST /api/productos/importar
+exports.importarMasivo = async (req, res) => {
+  const { productos, modo_duplicado = 'actualizar' } = req.body;
+  if (!Array.isArray(productos) || productos.length === 0) {
+    return fail(res, 'No se recibieron productos para importar');
+  }
+
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [cats] = await conn.query('SELECT id, nombre, slug FROM categorias');
+    const [marcas] = await conn.query('SELECT id, nombre, slug FROM marcas');
+    const [unidades] = await conn.query('SELECT id, nombre, abreviatura FROM unidades_medida');
+    const [[almacen]] = await conn.query('SELECT id FROM almacenes WHERE es_principal = 1 LIMIT 1');
+
+    const catMap = new Map();
+    cats.forEach(c => {
+      if (c.nombre) catMap.set(c.nombre.trim().toLowerCase(), c.id);
+      if (c.slug) catMap.set(c.slug.trim().toLowerCase(), c.id);
+    });
+
+    const marcaMap = new Map();
+    marcas.forEach(m => {
+      if (m.nombre) marcaMap.set(m.nombre.trim().toLowerCase(), m.id);
+      if (m.slug) marcaMap.set(m.slug.trim().toLowerCase(), m.id);
+    });
+
+    const unidadMap = new Map();
+    unidades.forEach(u => {
+      if (u.abreviatura) unidadMap.set(u.abreviatura.trim().toLowerCase(), u.id);
+      if (u.nombre) unidadMap.set(u.nombre.trim().toLowerCase(), u.id);
+    });
+
+    let creados = 0;
+    let actualizados = 0;
+    let omitidos = 0;
+    let categorias_creadas = 0;
+    let marcas_creadas = 0;
+
+    const toBool = (val, def = 0) => {
+      if (val === '' || val === null || val === undefined) return def;
+      if (typeof val === 'boolean') return val ? 1 : 0;
+      const s = String(val).trim().toLowerCase();
+      if (['1', 'si', 'sí', 'true', 'yes', 'activo'].includes(s)) return 1;
+      if (['0', 'no', 'false', 'inactivo'].includes(s)) return 0;
+      return def;
+    };
+
+    const toNumOrNull = (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(String(val).replace(',', '.'));
+      return Number.isFinite(n) ? n : null;
+    };
+
+    const resolveCategoria = async (raw) => {
+      const nombre = String(raw || '').trim() || 'Sin categoría';
+      const key = nombre.toLowerCase();
+      if (catMap.has(key)) return catMap.get(key);
+      const slugBase = slugify(nombre, { lower: true, strict: true }) || 'categoria';
+      if (catMap.has(slugBase)) return catMap.get(slugBase);
+      const slugFinal = `${slugBase}-${Date.now().toString().slice(-4)}`;
+      const [ins] = await conn.query(
+        'INSERT INTO categorias (nombre, slug, activo) VALUES (?,?,1)',
+        [nombre, slugFinal]
+      );
+      catMap.set(key, ins.insertId);
+      catMap.set(slugFinal, ins.insertId);
+      categorias_creadas++;
+      return ins.insertId;
+    };
+
+    const resolveMarca = async (raw) => {
+      const nombre = String(raw || '').trim();
+      if (!nombre) return null;
+      const key = nombre.toLowerCase();
+      if (marcaMap.has(key)) return marcaMap.get(key);
+      const slugBase = slugify(nombre, { lower: true, strict: true }) || 'marca';
+      if (marcaMap.has(slugBase)) return marcaMap.get(slugBase);
+      const slugFinal = `${slugBase}-${Date.now().toString().slice(-4)}`;
+      const [ins] = await conn.query(
+        'INSERT INTO marcas (nombre, slug, activo) VALUES (?,?,1)',
+        [nombre, slugFinal]
+      );
+      marcaMap.set(key, ins.insertId);
+      marcaMap.set(slugFinal, ins.insertId);
+      marcas_creadas++;
+      return ins.insertId;
+    };
+
+    const resolveUnidad = (raw) => {
+      const u = String(raw || '').trim().toLowerCase();
+      return u ? (unidadMap.get(u) || null) : null;
+    };
+
+    const tsBase = Date.now();
+    for (let i = 0; i < productos.length; i++) {
+      const item = productos[i] || {};
+      const hasAnyValue = Object.values(item).some(v => v !== null && v !== undefined && String(v).trim() !== '');
+      if (!hasAnyValue) continue;
+
+      const codigoRaw = String(item.codigo || '').trim();
+      const codigoFinal = codigoRaw || `PROD-${tsBase}-${i + 1}`;
+      const nombreFinal = String(item.nombre || '').trim() || codigoFinal;
+      const categoriaId = await resolveCategoria(item.categoria);
+      const marcaId = await resolveMarca(item.marca);
+      const unidadId = resolveUnidad(item.unidad);
+
+      const precioVenta = Math.max(0, toNumOrNull(item.precio_venta) ?? 0);
+      const precioOferta = toNumOrNull(item.precio_oferta);
+      const precioCosto = Math.max(0, toNumOrNull(item.precio_costo) ?? 0);
+      const impuestoPct = Math.max(0, toNumOrNull(item.impuesto_pct) ?? 0);
+      const pesoKg = toNumOrNull(item.peso_kg);
+      const codigoBarras = String(item.codigo_barras || '').trim() || null;
+      const descCorta = String(item.descripcion_corta || '').trim() || null;
+      const descLarga = String(item.descripcion || '').trim() || null;
+      const esPerecedero = toBool(item.es_perecedero, 0);
+      const destacado = toBool(item.destacado, 0);
+      const activo = toBool(item.activo, 1);
+
+      let existing = null;
+      if (codigoRaw) {
+        const [[found]] = await conn.query('SELECT id FROM productos WHERE codigo = ? LIMIT 1', [codigoRaw]);
+        existing = found || null;
+      }
+
+      if (existing) {
+        if (modo_duplicado === 'omitir') {
+          omitidos++;
+          continue;
+        }
+        await conn.query(
+          `UPDATE productos
+           SET nombre=?, descripcion=?, descripcion_corta=?, categoria_id=?, marca_id=?,
+               unidad_id=?, precio_costo=?, precio_venta=?, precio_oferta=?, impuesto_pct=?,
+               codigo_barras=?, peso_kg=?, es_perecedero=?, activo=?, destacado=?
+           WHERE id=?`,
+          [nombreFinal, descLarga, descCorta, categoriaId, marcaId,
+           unidadId, precioCosto, precioVenta, precioOferta, impuestoPct,
+           codigoBarras, pesoKg, esPerecedero, activo, destacado, existing.id]
+        );
+
+        const stockIni = toNumOrNull(item.stock_inicial);
+        const stockMin = toNumOrNull(item.stock_minimo);
+        if (almacen && (stockIni !== null || stockMin !== null)) {
+          const [[inv]] = await conn.query(
+            'SELECT id, stock_actual, stock_minimo FROM inventario WHERE producto_id = ? AND almacen_id = ? LIMIT 1',
+            [existing.id, almacen.id]
+          );
+          if (inv) {
+            const nuevoStock = stockIni !== null ? Math.max(0, stockIni) : inv.stock_actual;
+            const nuevoMin = stockMin !== null ? Math.max(0, stockMin) : inv.stock_minimo;
+            await conn.query(
+              'UPDATE inventario SET stock_actual = ?, stock_minimo = ? WHERE id = ?',
+              [nuevoStock, nuevoMin, inv.id]
+            );
+          } else {
+            await conn.query(
+              'INSERT INTO inventario (producto_id, almacen_id, stock_actual, stock_minimo) VALUES (?,?,?,?)',
+              [existing.id, almacen.id, Math.max(0, stockIni ?? 0), Math.max(0, stockMin ?? 5)]
+            );
+          }
+        }
+        actualizados++;
+      } else {
+        const slug = `${slugify(nombreFinal, { lower: true, strict: true }) || 'prod'}-${tsBase}-${i + 1}`;
+        const [ins] = await conn.query(
+          `INSERT INTO productos
+           (codigo, codigo_barras, nombre, slug, descripcion, descripcion_corta, categoria_id, marca_id,
+            unidad_id, precio_costo, precio_venta, precio_oferta, impuesto_pct,
+            tiene_variantes, peso_kg, es_perecedero, activo, destacado)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)`,
+          [codigoFinal, codigoBarras, nombreFinal, slug, descLarga, descCorta, categoriaId, marcaId,
+           unidadId, precioCosto, precioVenta, precioOferta, impuestoPct,
+           pesoKg, esPerecedero, activo, destacado]
+        );
+
+        const stockIni = Math.max(0, toNumOrNull(item.stock_inicial) ?? 0);
+        const stockMin = Math.max(0, toNumOrNull(item.stock_minimo) ?? 5);
+        if (almacen) {
+          const [invRes] = await conn.query(
+            'INSERT INTO inventario (producto_id, almacen_id, stock_actual, stock_minimo) VALUES (?,?,?,?)',
+            [ins.insertId, almacen.id, stockIni, stockMin]
+          );
+          if (stockIni > 0 && invRes.insertId) {
+            await conn.query(
+              `INSERT INTO movimientos_stock (inventario_id, tipo, cantidad, stock_anterior, stock_nuevo, observacion)
+               VALUES (?,'entrada',?,0,?,'Importación masiva Excel')`,
+              [invRes.insertId, stockIni, stockIni]
+            );
+          }
+        }
+        creados++;
+      }
+    }
+
+    await conn.commit();
+    return ok(
+      res,
+      { data: { creados, actualizados, omitidos, categorias_creadas, marcas_creadas } },
+      'Importación masiva completada',
+      201
+    );
+  } catch (err) {
+    await conn.rollback();
+    console.error('importarMasivo:', err);
+    return fail(res, err.message || 'Error al importar productos', 500);
+  } finally {
+    conn.release();
   }
 };

@@ -6,6 +6,7 @@ import {
   MdCheck, MdWeb, MdTouchApp, MdShoppingCart, MdArrowForward,
   MdViewList, MdArrowUpward, MdArrowDownward, MdClose,
   MdViewCarousel, MdSearch, MdGavel, MdAttachMoney, MdInventory,
+  MdInstallMobile, MdNotificationsActive, MdNotificationsOff, MdVolumeUp, MdVolumeOff,
 } from 'react-icons/md';
 import ImageUpload from '../../components/ui/ImageUpload';
 import StoreLogo from '../../components/ui/StoreLogo';
@@ -17,15 +18,34 @@ import {
 import { REDES_CATALOG, parseRedesSociales } from '../../utils/redesSociales';
 import { POLITICAS_DEFAULT, parsePoliticas } from '../../utils/politicas';
 import { useTheme } from '../../context/ThemeContext';
+import { useOrderAlert } from '../../context/OrderAlertContext';
+import { playOrderChime } from '../../utils/pwaAdmin';
 
 export default function ConfiguracionPage() {
   const { setThemePreview, refreshTheme } = useTheme();
+  const {
+    canInstall,
+    isStandalone,
+    isIos,
+    promptInstall,
+    pushSupported,
+    pushSubscribed,
+    pushLoading,
+    enablePush,
+    disablePush,
+    sendTestPush,
+    soundMuted,
+    toggleSound,
+  } = useOrderAlert() || {};
   const [tab, setTab]           = useState('tienda');
   const [config, setConfig]     = useState({});
   const [usuarios, setUsuarios] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [productos, setProductos]   = useState([]);
+  const [heroKnownProds, setHeroKnownProds] = useState({});
   const [heroSearch, setHeroSearch] = useState('');
+  const [heroSearchResults, setHeroSearchResults] = useState(null);
+  const [heroSearchLoading, setHeroSearchLoading] = useState(false);
   const [politicaTab, setPoliticaTab] = useState('privacidad');
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
@@ -40,25 +60,92 @@ export default function ConfiguracionPage() {
       api.get('/configuracion'),
       api.get('/usuarios'),
       api.get('/categorias'),
-      api.get('/productos?limit=200'),
+      api.get('/productos?limit=15'),
     ])
-      .then(([r1, r2, r3, r4]) => {
-        setConfig(r1.data.data);
+      .then(async ([r1, r2, r3, r4]) => {
+        const cfgData = r1.data.data;
+        const recentProds = (r4.data.data || []).filter(p => p.activo).slice(0, 15);
+        const knownMap = {};
+        recentProds.forEach(p => { knownMap[Number(p.id)] = p; });
+
+        // Cargar productos ya fijados en el Hero que no estén entre los 15 más recientes
+        try {
+          const rawHero = cfgData?.tienda_hero_productos;
+          const savedIds = Array.isArray(rawHero) ? rawHero : JSON.parse(rawHero || '[]');
+          const missingIds = (Array.isArray(savedIds) ? savedIds.map(Number) : [])
+            .filter(id => id && !knownMap[id]);
+          if (missingIds.length > 0) {
+            const extraRes = await Promise.allSettled(
+              missingIds.map(id => api.get(`/productos/${id}`))
+            );
+            extraRes.forEach(res => {
+              if (res.status === 'fulfilled') {
+                const prod = res.value?.data?.data;
+                if (prod && prod.activo) knownMap[Number(prod.id)] = prod;
+              }
+            });
+          }
+        } catch {}
+
+        setConfig(cfgData);
         setUsuarios(r2.data.data);
         setCategorias((r3.data.data || []).filter(c => c.activo));
-        setProductos((r4.data.data || []).filter(p => p.activo));
+        setProductos(recentProds);
+        setHeroKnownProds(knownMap);
       })
       .catch(() => toast.error('Error al cargar'))
       .finally(() => setLoading(false));
   }, []);
 
+  // Búsqueda en todo el catálogo para Productos del Hero
+  useEffect(() => {
+    const q = heroSearch.trim();
+    if (!q) {
+      setHeroSearchResults(null);
+      setHeroSearchLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setHeroSearchLoading(true);
+    const timer = setTimeout(() => {
+      api.get('/productos', { params: { busqueda: q, limit: 100 } })
+        .then(res => {
+          if (cancelled) return;
+          const found = (res.data?.data || []).filter(p => p.activo);
+          setHeroSearchResults(found);
+          if (found.length > 0) {
+            setHeroKnownProds(prev => {
+              const next = { ...prev };
+              found.forEach(p => { next[Number(p.id)] = p; });
+              return next;
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setHeroSearchResults([]);
+        })
+        .finally(() => {
+          if (!cancelled) setHeroSearchLoading(false);
+        });
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [heroSearch]);
+
   const setCfg = (k, v) => setConfig(p => ({ ...p, [k]: v }));
 
+  const validCatIdSet = new Set(categorias.map(c => Number(c.id)));
   const navCatIds = (() => {
     try {
       const raw = config.tienda_nav_categorias;
       const arr = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');
-      return Array.isArray(arr) ? arr.map(Number) : [];
+      return Array.isArray(arr)
+        ? arr.map(Number).filter(id => validCatIdSet.has(id))
+        : [];
     } catch { return []; }
   })();
 
@@ -85,11 +172,14 @@ export default function ConfiguracionPage() {
     setNavCatIds(next);
   };
 
+  const validProdIdSet = new Set(Object.keys(heroKnownProds).map(Number));
   const heroProdIds = (() => {
     try {
       const raw = config.tienda_hero_productos;
       const arr = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');
-      return Array.isArray(arr) ? arr.map(Number) : [];
+      return Array.isArray(arr)
+        ? arr.map(Number).filter(id => validProdIdSet.has(id))
+        : [];
     } catch { return []; }
   })();
 
@@ -255,7 +345,7 @@ export default function ConfiguracionPage() {
           <button
             type="button"
             onClick={() => setModalUser(true)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition"
           >
             <MdAdd className="text-lg" /> Nuevo Usuario
           </button>
@@ -264,7 +354,7 @@ export default function ConfiguracionPage() {
             type="button"
             onClick={guardarConfig}
             disabled={saving}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition"
           >
             <MdSave className="text-base" /> {saving ? 'Guardando...' : 'Guardar configuración'}
           </button>
@@ -272,7 +362,7 @@ export default function ConfiguracionPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 border-b border-slate-200">
+      <div className="flex gap-1.5 border-b border-slate-200 overflow-x-auto">
         {[
           ['tienda', MdStore, 'Tienda'],
           ['web', MdWeb, 'Página Web'],
@@ -282,9 +372,9 @@ export default function ConfiguracionPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
               tab === key
-                ? 'border-emerald-600 text-emerald-700'
+                ? 'border-indigo-600 text-indigo-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -301,8 +391,8 @@ export default function ConfiguracionPage() {
             <div className="lg:col-span-6 space-y-5">
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
                 <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                  <span className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
-                    <MdStore className="text-emerald-600 text-lg" />
+                  <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center">
+                    <MdStore className="text-indigo-600 text-lg" />
                   </span>
                   <h2 className="font-bold text-slate-800">Información General</h2>
                 </div>
@@ -406,7 +496,7 @@ export default function ConfiguracionPage() {
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <h2 className="font-bold text-slate-800">Logo de la tienda</h2>
-                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                  <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
                     Adaptación inteligente
                   </span>
                 </div>
@@ -510,6 +600,96 @@ export default function ConfiguracionPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Tarjeta PWA Admin y Alertas de Pedidos */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center flex-shrink-0">
+                      <MdInstallMobile className="text-indigo-600 text-lg" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-bold text-slate-800 truncate">App Móvil Admin (PWA)</h2>
+                      <p className="text-[11px] text-slate-400">Exclusiva para /admin · Alertas de pedidos</p>
+                    </div>
+                  </div>
+                  {isStandalone && (
+                    <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full flex-shrink-0">
+                      App Instalada
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-3 text-xs text-slate-600">
+                  {canInstall && (
+                    <button
+                      type="button"
+                      onClick={promptInstall}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm transition"
+                    >
+                      <MdInstallMobile className="text-base" /> Instalar App Admin en este dispositivo
+                    </button>
+                  )}
+
+                  {!canInstall && !isStandalone && isIos && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-slate-600">
+                      En iPhone/iPad: toca <strong>Compartir</strong> y luego <strong>&ldquo;Agregar a pantalla de inicio&rdquo;</strong> para instalar solo el panel Admin y recibir avisos.
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800">Notificaciones Push (segundo plano)</p>
+                      <p className="text-[11px] text-slate-400">
+                        {!pushSupported
+                          ? 'No disponible en este navegador'
+                          : pushSubscribed
+                          ? 'Activas: te avisará incluso con la app cerrada'
+                          : 'Actívalas para enterarte al instante cuando llegue un pedido'}
+                      </p>
+                    </div>
+                    {pushSupported && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={() => (pushSubscribed ? disablePush() : enablePush())}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex-shrink-0 ${
+                          pushSubscribed
+                            ? 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        }`}
+                      >
+                        {pushSubscribed ? <MdNotificationsOff className="text-sm" /> : <MdNotificationsActive className="text-sm" />}
+                        {pushLoading ? 'Procesando...' : pushSubscribed ? 'Desactivar' : 'Activar Push'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {pushSupported && pushSubscribed && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={sendTestPush}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-semibold transition"
+                      >
+                        <MdNotificationsActive className="text-sm" /> Enviar notificación de prueba
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleSound?.();
+                        if (soundMuted) playOrderChime();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition"
+                    >
+                      {soundMuted ? <MdVolumeOff className="text-sm" /> : <MdVolumeUp className="text-sm" />}
+                      {soundMuted ? 'Timbre silenciado (activar)' : 'Timbre en vivo activo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -517,7 +697,7 @@ export default function ConfiguracionPage() {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition"
+              className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition"
             >
               <MdSave className="text-base" /> {saving ? 'Guardando...' : 'Guardar configuración'}
             </button>
@@ -596,6 +776,96 @@ export default function ConfiguracionPage() {
                   <span className="badge badge-purple">Activo</span>
                 )}
               </div>
+
+              {/* Tarjeta PWA Admin y Alertas de Pedidos */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center flex-shrink-0">
+                      <MdInstallMobile className="text-indigo-600 text-lg" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-bold text-slate-800 truncate">App Móvil Admin (PWA)</h2>
+                      <p className="text-[11px] text-slate-400">Exclusiva para /admin · Alertas de pedidos</p>
+                    </div>
+                  </div>
+                  {isStandalone && (
+                    <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full flex-shrink-0">
+                      App Instalada
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-3 text-xs text-slate-600">
+                  {canInstall && (
+                    <button
+                      type="button"
+                      onClick={promptInstall}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm transition"
+                    >
+                      <MdInstallMobile className="text-base" /> Instalar App Admin en este dispositivo
+                    </button>
+                  )}
+
+                  {!canInstall && !isStandalone && isIos && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-slate-600">
+                      En iPhone/iPad: toca <strong>Compartir</strong> y luego <strong>&ldquo;Agregar a pantalla de inicio&rdquo;</strong> para instalar solo el panel Admin y recibir avisos.
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800">Notificaciones Push (segundo plano)</p>
+                      <p className="text-[11px] text-slate-400">
+                        {!pushSupported
+                          ? 'No disponible en este navegador'
+                          : pushSubscribed
+                          ? 'Activas: te avisará incluso con la app cerrada'
+                          : 'Actívalas para enterarte al instante cuando llegue un pedido'}
+                      </p>
+                    </div>
+                    {pushSupported && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={() => (pushSubscribed ? disablePush() : enablePush())}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex-shrink-0 ${
+                          pushSubscribed
+                            ? 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        }`}
+                      >
+                        {pushSubscribed ? <MdNotificationsOff className="text-sm" /> : <MdNotificationsActive className="text-sm" />}
+                        {pushLoading ? 'Procesando...' : pushSubscribed ? 'Desactivar' : 'Activar Push'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {pushSupported && pushSubscribed && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={sendTestPush}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-semibold transition"
+                      >
+                        <MdNotificationsActive className="text-sm" /> Enviar notificación de prueba
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleSound?.();
+                        if (soundMuted) playOrderChime();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition"
+                    >
+                      {soundMuted ? <MdVolumeOff className="text-sm" /> : <MdVolumeUp className="text-sm" />}
+                      {soundMuted ? 'Timbre silenciado (activar)' : 'Timbre en vivo activo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -663,7 +933,7 @@ export default function ConfiguracionPage() {
 
               <div className="pt-2 border-t border-slate-100">
                 <label className="label mb-2">Estilo / Forma de los botones</label>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {Object.values(BUTTON_STYLES).map((st) => {
                     const active = (config.tienda_estilo_boton || 'redondeado') === st.id;
                     return (
@@ -716,6 +986,96 @@ export default function ConfiguracionPage() {
                       className="btn-store px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
                     >
                       Finalizar compra <MdArrowForward />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Tarjeta PWA Admin y Alertas de Pedidos */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center flex-shrink-0">
+                      <MdInstallMobile className="text-indigo-600 text-lg" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-bold text-slate-800 truncate">App Móvil Admin (PWA)</h2>
+                      <p className="text-[11px] text-slate-400">Exclusiva para /admin · Alertas de pedidos</p>
+                    </div>
+                  </div>
+                  {isStandalone && (
+                    <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full flex-shrink-0">
+                      App Instalada
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-3 text-xs text-slate-600">
+                  {canInstall && (
+                    <button
+                      type="button"
+                      onClick={promptInstall}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm transition"
+                    >
+                      <MdInstallMobile className="text-base" /> Instalar App Admin en este dispositivo
+                    </button>
+                  )}
+
+                  {!canInstall && !isStandalone && isIos && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-slate-600">
+                      En iPhone/iPad: toca <strong>Compartir</strong> y luego <strong>&ldquo;Agregar a pantalla de inicio&rdquo;</strong> para instalar solo el panel Admin y recibir avisos.
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800">Notificaciones Push (segundo plano)</p>
+                      <p className="text-[11px] text-slate-400">
+                        {!pushSupported
+                          ? 'No disponible en este navegador'
+                          : pushSubscribed
+                          ? 'Activas: te avisará incluso con la app cerrada'
+                          : 'Actívalas para enterarte al instante cuando llegue un pedido'}
+                      </p>
+                    </div>
+                    {pushSupported && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={() => (pushSubscribed ? disablePush() : enablePush())}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex-shrink-0 ${
+                          pushSubscribed
+                            ? 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        }`}
+                      >
+                        {pushSubscribed ? <MdNotificationsOff className="text-sm" /> : <MdNotificationsActive className="text-sm" />}
+                        {pushLoading ? 'Procesando...' : pushSubscribed ? 'Desactivar' : 'Activar Push'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {pushSupported && pushSubscribed && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={sendTestPush}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-semibold transition"
+                      >
+                        <MdNotificationsActive className="text-sm" /> Enviar notificación de prueba
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleSound?.();
+                        if (soundMuted) playOrderChime();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition"
+                    >
+                      {soundMuted ? <MdVolumeOff className="text-sm" /> : <MdVolumeUp className="text-sm" />}
+                      {soundMuted ? 'Timbre silenciado (activar)' : 'Timbre en vivo activo'}
                     </button>
                   </div>
                 </div>
@@ -837,6 +1197,96 @@ export default function ConfiguracionPage() {
                   </div>
                 )}
               </div>
+
+              {/* Tarjeta PWA Admin y Alertas de Pedidos */}
+              <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center flex-shrink-0">
+                      <MdInstallMobile className="text-indigo-600 text-lg" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-bold text-slate-800 truncate">App Móvil Admin (PWA)</h2>
+                      <p className="text-[11px] text-slate-400">Exclusiva para /admin · Alertas de pedidos</p>
+                    </div>
+                  </div>
+                  {isStandalone && (
+                    <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full flex-shrink-0">
+                      App Instalada
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-3 text-xs text-slate-600">
+                  {canInstall && (
+                    <button
+                      type="button"
+                      onClick={promptInstall}
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm transition"
+                    >
+                      <MdInstallMobile className="text-base" /> Instalar App Admin en este dispositivo
+                    </button>
+                  )}
+
+                  {!canInstall && !isStandalone && isIos && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-slate-600">
+                      En iPhone/iPad: toca <strong>Compartir</strong> y luego <strong>&ldquo;Agregar a pantalla de inicio&rdquo;</strong> para instalar solo el panel Admin y recibir avisos.
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800">Notificaciones Push (segundo plano)</p>
+                      <p className="text-[11px] text-slate-400">
+                        {!pushSupported
+                          ? 'No disponible en este navegador'
+                          : pushSubscribed
+                          ? 'Activas: te avisará incluso con la app cerrada'
+                          : 'Actívalas para enterarte al instante cuando llegue un pedido'}
+                      </p>
+                    </div>
+                    {pushSupported && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={() => (pushSubscribed ? disablePush() : enablePush())}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex-shrink-0 ${
+                          pushSubscribed
+                            ? 'bg-slate-200 hover:bg-slate-300 text-slate-700'
+                            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                        }`}
+                      >
+                        {pushSubscribed ? <MdNotificationsOff className="text-sm" /> : <MdNotificationsActive className="text-sm" />}
+                        {pushLoading ? 'Procesando...' : pushSubscribed ? 'Desactivar' : 'Activar Push'}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {pushSupported && pushSubscribed && (
+                      <button
+                        type="button"
+                        disabled={pushLoading}
+                        onClick={sendTestPush}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 font-semibold transition"
+                      >
+                        <MdNotificationsActive className="text-sm" /> Enviar notificación de prueba
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleSound?.();
+                        if (soundMuted) playOrderChime();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition"
+                    >
+                      {soundMuted ? <MdVolumeOff className="text-sm" /> : <MdVolumeUp className="text-sm" />}
+                      {soundMuted ? 'Timbre silenciado (activar)' : 'Timbre en vivo activo'}
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -869,16 +1319,20 @@ export default function ConfiguracionPage() {
                   />
                 </div>
                 <div className="border border-slate-200 rounded-xl p-2.5 max-h-72 overflow-y-auto space-y-1">
-                  {productos
-                    .filter((p) => {
-                      const q = heroSearch.trim().toLowerCase();
-                      if (!q) return true;
+                  {heroSearchLoading ? (
+                    <p className="text-xs text-slate-400 py-8 text-center">Buscando en todo el catálogo...</p>
+                  ) : (() => {
+                    const heroList = heroSearch.trim() ? (heroSearchResults ?? []) : productos;
+                    if (heroList.length === 0) {
                       return (
-                        p.nombre?.toLowerCase().includes(q) ||
-                        p.codigo?.toLowerCase().includes(q)
+                        <p className="text-xs text-slate-400 py-8 text-center">
+                          {heroSearch.trim()
+                            ? 'No se encontraron productos para esa búsqueda.'
+                            : 'No hay productos activos.'}
+                        </p>
                       );
-                    })
-                    .map((p) => {
+                    }
+                    return heroList.map((p) => {
                       const checked = heroProdIds.includes(Number(p.id));
                       return (
                         <label
@@ -902,15 +1356,21 @@ export default function ConfiguracionPage() {
                             <div className="min-w-0">
                               <p className="truncate text-sm">{p.nombre}</p>
                               <p className="text-[11px] text-slate-400">
-                                {config.tienda_moneda_simbolo || '$'} {parseFloat(p.precio_oferta || p.precio_venta).toFixed(2)}
+                                {config.tienda_moneda_simbolo || '$'} {parseFloat(p.precio_oferta || p.precio_venta || 0).toFixed(2)}
                                 {p.precio_oferta ? ' (Oferta)' : ''}
                               </p>
                             </div>
                           </div>
                         </label>
                       );
-                    })}
+                    });
+                  })()}
                 </div>
+                {!heroSearch.trim() && (
+                  <p className="text-[11px] text-slate-400 px-1">
+                    Mostrando los 15 productos más recientes. Usa el buscador para encontrar cualquier producto del catálogo.
+                  </p>
+                )}
               </div>
 
               {/* Orden en el Hero */}
@@ -925,7 +1385,7 @@ export default function ConfiguracionPage() {
                 ) : (
                   <div className="space-y-1.5">
                     {heroProdIds.map((id, idx) => {
-                      const prod = productos.find(p => Number(p.id) === id);
+                      const prod = heroKnownProds[id];
                       if (!prod) return null;
                       return (
                         <div key={id} className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
@@ -1313,7 +1773,7 @@ export default function ConfiguracionPage() {
             </div>
 
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="label mb-0">Redes sociales ({redesList.length})</label>
                 <button
                   type="button"
@@ -1482,7 +1942,7 @@ export default function ConfiguracionPage() {
                 value={userSearch}
                 onChange={e => { setUserSearch(e.target.value); setUserPage(1); }}
                 placeholder="Buscar usuario por nombre o email..."
-                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-400 transition"
+                className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50/70 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-400 transition"
               />
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -1499,7 +1959,7 @@ export default function ConfiguracionPage() {
                   onClick={() => { setUserRolFilter(val); setUserPage(1); }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
                     userRolFilter === val
-                      ? 'bg-emerald-600 text-white shadow-xs'
+                      ? 'bg-indigo-600 text-white shadow-xs'
                       : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
@@ -1520,40 +1980,43 @@ export default function ConfiguracionPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100 bg-slate-50/70">
-                      <th className="text-left py-3 px-5 font-semibold">Usuario</th>
-                      <th className="text-left py-3 px-4 font-semibold">Email</th>
-                      <th className="text-left py-3 px-4 font-semibold">Rol</th>
-                      <th className="text-left py-3 px-4 font-semibold">Último acceso</th>
-                      <th className="text-left py-3 px-4 font-semibold">Estado</th>
-                      <th className="text-right py-3 px-5 font-semibold">Acción</th>
+                      <th className="text-left py-3 px-3 sm:px-5 font-semibold">Usuario</th>
+                      <th className="text-left py-3 px-4 font-semibold hidden sm:table-cell">Email</th>
+                      <th className="text-left py-3 px-3 sm:px-4 font-semibold">Rol</th>
+                      <th className="text-left py-3 px-4 font-semibold hidden md:table-cell">Último acceso</th>
+                      <th className="text-left py-3 px-3 sm:px-4 font-semibold">Estado</th>
+                      <th className="text-right py-3 px-3 sm:px-5 font-semibold">Acción</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-50">
                     {usuariosPaginados.map(u => (
                       <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3.5 px-5">
+                        <td className="py-3.5 px-3 sm:px-5">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0">
+                            <div className="w-9 h-9 bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center text-sm font-bold flex-shrink-0">
                               {u.nombre.charAt(0).toUpperCase()}
                             </div>
-                            <span className="font-semibold text-slate-800">{u.nombre}</span>
+                            <div className="min-w-0">
+                              <span className="font-semibold text-slate-800 block truncate">{u.nombre}</span>
+                              <span className="sm:hidden text-xs text-slate-400 block truncate">{u.email}</span>
+                            </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-500">{u.email}</td>
-                        <td className="py-3.5 px-4"><span className={rolBadge(u.rol)}>{u.rol}</span></td>
-                        <td className="py-3.5 px-4 text-slate-400 text-xs tabular-nums">
+                        <td className="py-3.5 px-4 text-slate-500 hidden sm:table-cell">{u.email}</td>
+                        <td className="py-3.5 px-3 sm:px-4"><span className={rolBadge(u.rol)}>{u.rol}</span></td>
+                        <td className="py-3.5 px-4 text-slate-400 text-xs tabular-nums hidden md:table-cell">
                           {u.ultimo_acceso
                             ? new Date(u.ultimo_acceso).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                             : '—'}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-3 sm:px-4">
                           <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
                             u.activo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                           }`}>
                             {u.activo ? 'Activo' : 'Inactivo'}
                           </span>
                         </td>
-                        <td className="py-3.5 px-5 text-right">
+                        <td className="py-3.5 px-3 sm:px-5 text-right">
                           <button
                             type="button"
                             onClick={() => toggleUsuario(u)}
@@ -1573,7 +2036,7 @@ export default function ConfiguracionPage() {
               </div>
             )}
             {userTotalPages > 1 && (
-              <div className="flex items-center justify-between px-5 py-3 border-t border-slate-100 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-t border-slate-100 text-xs text-slate-500">
                 <span>Mostrando {(userPage - 1) * USER_PAGE_SIZE + 1}–{Math.min(userPage * USER_PAGE_SIZE, usuariosFiltrados.length)} de {usuariosFiltrados.length}</span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -1599,11 +2062,11 @@ export default function ConfiguracionPage() {
 
           {modalUser && (
             <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl border border-slate-100 animate-fade-in">
+              <div className="bg-white rounded-2xl p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 animate-fade-in">
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                   <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <span className="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center">
-                      <MdPerson className="text-emerald-600" />
+                    <span className="w-8 h-8 rounded-xl bg-indigo-50 flex items-center justify-center">
+                      <MdPerson className="text-indigo-600" />
                     </span>
                     Nuevo Usuario
                   </h2>
@@ -1645,7 +2108,7 @@ export default function ConfiguracionPage() {
                     <button type="button" onClick={() => setModalUser(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
                       Cancelar
                     </button>
-                    <button type="submit" className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">
+                    <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
                       Crear Usuario
                     </button>
                   </div>

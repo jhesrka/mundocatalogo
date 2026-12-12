@@ -13,6 +13,7 @@ import { ProductCardSkeleton } from '../../components/ui/StoreLoaders';
 
 function PrecioTag({ precio, oferta }) {
   const { fmt } = useStoreConfig();
+  if (!precio || Number(precio) <= 0) return null;
   if (oferta && parseFloat(oferta) < parseFloat(precio)) {
     return (
       <div className="flex items-end gap-1.5 flex-wrap">
@@ -439,7 +440,7 @@ export default function TiendaCatalogo() {
               </button>
             </div>
           ) : gridView ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               {productos.map(p => {
                 const img = imgUrl(p.imagen_principal);
                 const agotado = Number(p.stock_total ?? 1) <= 0;
@@ -458,7 +459,7 @@ export default function TiendaCatalogo() {
                         <span className="absolute top-2 left-2 bg-slate-800/90 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">
                           Agotado
                         </span>
-                      ) : p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) ? (
+                      ) : Number(p.precio_venta) > 0 && p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) ? (
                         <span className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                           -{Math.round((1 - p.precio_oferta / p.precio_venta) * 100)}%
                         </span>
@@ -468,7 +469,7 @@ export default function TiendaCatalogo() {
                           ★ TOP
                         </span>
                       )}
-                      {!agotado && (
+                      {!agotado && Number(p.precio_venta) > 0 && (
                         <button onClick={e => { e.stopPropagation(); addToCart(e, p); }}
                           aria-label="Agregar al carrito"
                           className="absolute bottom-2 right-2 p-2 bg-indigo-600 text-white rounded-xl opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all hover:bg-indigo-700 shadow-lg">
@@ -538,9 +539,9 @@ export default function TiendaCatalogo() {
 
           {/* Paginación */}
           {totalPages > 1 && (
-            <div className="flex justify-center items-center gap-2 mt-10">
+            <div className="flex flex-wrap justify-center items-center gap-1.5 sm:gap-2 mt-8 sm:mt-10">
               <button disabled={page === 1} onClick={() => setPage(p => p - 1)}
-                className="px-4 py-2 rounded-xl border text-sm disabled:opacity-40 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition">
+                className="px-3 sm:px-4 py-2 rounded-xl border text-xs sm:text-sm disabled:opacity-40 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition">
                 Anterior
               </button>
               {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => i + 1).map(n => (
@@ -551,7 +552,7 @@ export default function TiendaCatalogo() {
                 </button>
               ))}
               <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)}
-                className="px-4 py-2 rounded-xl border text-sm disabled:opacity-40 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition">
+                className="px-3 sm:px-4 py-2 rounded-xl border text-xs sm:text-sm disabled:opacity-40 hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-300 transition">
                 Siguiente
               </button>
             </div>

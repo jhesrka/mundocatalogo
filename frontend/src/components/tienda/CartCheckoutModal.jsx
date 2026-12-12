@@ -443,7 +443,7 @@ export default function CartCheckoutModal() {
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 mt-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
                           <span className="text-xs font-semibold text-indigo-600 whitespace-nowrap">
                             {fmt(item.precio_unitario)} <span className="text-slate-400 font-normal">c/u</span>
                           </span>
@@ -778,7 +778,7 @@ export default function CartCheckoutModal() {
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="btn-store px-6 py-3 font-bold text-sm flex items-center gap-2 shadow-md"
+                className="btn-store px-4 sm:px-6 py-2.5 sm:py-3 font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 shadow-md text-center"
               >
                 Comprar ahora <MdArrowForward />
               </button>
@@ -788,7 +788,7 @@ export default function CartCheckoutModal() {
                   type="button"
                   disabled={loading}
                   onClick={handleGuestConfirmData}
-                  className="btn-store px-6 py-3 font-bold text-sm flex items-center gap-2 shadow-md disabled:opacity-50"
+                  className="btn-store px-3.5 sm:px-6 py-2.5 sm:py-3 font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 shadow-md disabled:opacity-50 text-center"
                 >
                   {loading ? 'Creando usuario...' : 'Elegir ubicación en mapa'} <MdArrowForward />
                 </button>
@@ -796,7 +796,7 @@ export default function CartCheckoutModal() {
                 <button
                   type="button"
                   onClick={handleGoToStep3}
-                  className="btn-store px-6 py-3 font-bold text-sm flex items-center gap-2 shadow-md"
+                  className="btn-store px-4 sm:px-6 py-2.5 sm:py-3 font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 shadow-md text-center"
                 >
                   Siguiente: Finalizar <MdArrowForward />
                 </button>
@@ -806,7 +806,7 @@ export default function CartCheckoutModal() {
                 type="button"
                 disabled={loading}
                 onClick={handleFinalizar}
-                className="btn-store px-6 py-3 font-bold text-sm flex items-center gap-2 shadow-md disabled:opacity-50"
+                className="btn-store px-3.5 sm:px-6 py-2.5 sm:py-3 font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 shadow-md disabled:opacity-50 text-center"
               >
                 {whatsappActivo && whatsappNumero ? <FaWhatsapp className="text-lg" /> : <MdCheck className="text-lg" />}
                 {loading ? 'Procesando...' : whatsappActivo && whatsappNumero ? 'Finalizar y enviar a WhatsApp' : 'Finalizar compra'}

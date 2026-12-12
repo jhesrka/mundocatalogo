@@ -27,8 +27,8 @@ export default function TiendaCarrito() {
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 py-10">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-6 sm:mb-8">
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-800 flex flex-wrap items-center gap-2">
           <MdShoppingCart className="text-indigo-600" /> Mi Carrito
           <span className="text-lg text-gray-400 font-normal">({items.length} {items.length === 1 ? 'producto' : 'productos'})</span>
         </h1>
@@ -58,7 +58,7 @@ export default function TiendaCarrito() {
                   <p className="text-indigo-600 font-bold mt-1">
                     {fmt(item.precio_unitario)}
                   </p>
-                  <div className="flex items-center gap-3 mt-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-2">
                     <div className="flex items-center gap-2 bg-gray-100 rounded-xl px-2 py-1">
                       <button onClick={() => actualizar(item.producto_id, item.variante_id, item.cantidad - 1)}
                         className="w-7 h-7 flex items-center justify-center text-gray-600 hover:text-indigo-600 transition font-bold text-lg">−</button>

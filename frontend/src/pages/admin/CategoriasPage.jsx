@@ -139,7 +139,7 @@ export default function CategoriasPage() {
     return (
       <>
         <tr className="group hover:bg-slate-50/80 transition-colors">
-          <td className="px-6 py-3.5">
+          <td className="px-3 sm:px-6 py-3.5">
             <div className="flex items-center gap-2.5" style={{ paddingLeft: `${nivel * 26}px` }}>
               {hasKids ? (
                 <button
@@ -178,12 +178,12 @@ export default function CategoriasPage() {
               </div>
             </div>
           </td>
-          <td className="px-6 py-3.5 hidden md:table-cell max-w-xs">
+          <td className="px-3 sm:px-6 py-3.5 hidden md:table-cell max-w-xs">
             <span className="text-sm text-slate-500 line-clamp-1">
               {cat.descripcion || <span className="text-slate-300">Sin descripción</span>}
             </span>
           </td>
-          <td className="px-6 py-3.5 hidden sm:table-cell">
+          <td className="px-3 sm:px-6 py-3.5 hidden sm:table-cell">
             {tipoPadre || nivel > 0 ? (
               <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/70">
                 Subcategoría{tipoPadre ? ` · ${tipoPadre}` : ''}
@@ -194,7 +194,7 @@ export default function CategoriasPage() {
               </span>
             )}
           </td>
-          <td className="px-6 py-3.5">
+          <td className="px-3 sm:px-6 py-3.5">
             {cat.activo ? (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -207,7 +207,7 @@ export default function CategoriasPage() {
               </span>
             )}
           </td>
-          <td className="px-6 py-3.5">
+          <td className="px-3 sm:px-6 py-3.5">
             <div className="flex items-center gap-1.5 justify-end">
               <button
                 type="button"
@@ -290,7 +290,7 @@ export default function CategoriasPage() {
 
       {/* Barra de búsqueda + Filtros */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative flex-1 w-full lg:max-w-md">
           <MdSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xl" />
           <input
             type="text"
@@ -375,11 +375,11 @@ export default function CategoriasPage() {
               <table className="w-full">
                 <thead className="bg-slate-50/90 border-b border-slate-100">
                   <tr>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Nombre</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Descripción</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Tipo</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
-                    <th className="text-right px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Nombre</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Descripción</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Tipo</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
+                    <th className="text-right px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -389,14 +389,14 @@ export default function CategoriasPage() {
             </div>
 
             {/* Footer de Paginación (10 por página) */}
-            <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
               <p className="text-xs text-slate-500">
                 Mostrando <span className="font-semibold text-slate-700">{showingFrom}–{showingTo}</span> de{' '}
                 <span className="font-semibold text-slate-700">{arbolFiltrado.length}</span> categorías principales
               </p>
 
               {totalPages > 1 && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
                     disabled={currentPage === 1}
@@ -444,9 +444,9 @@ export default function CategoriasPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden animate-modal-pop"
+            className="bg-white rounded-3xl w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-modal-pop"
           >
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <MdCategory className="text-lg" />
@@ -465,7 +465,7 @@ export default function CategoriasPage() {
               </button>
             </div>
 
-            <form onSubmit={guardar} className="p-6 space-y-4">
+            <form onSubmit={guardar} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="label">Nombre <span className="text-red-500">*</span></label>
                 <input

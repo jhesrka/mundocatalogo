@@ -267,14 +267,14 @@ export default function ProveedoresPage() {
           </div>
 
           {/* Paginación (10 por página) */}
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
               Mostrando <span className="font-semibold text-slate-700">{showingFrom}–{showingTo}</span> de{' '}
               <span className="font-semibold text-slate-700">{totalProveedores}</span> proveedores
             </p>
 
             {totalPages > 1 && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <button
                   type="button"
                   disabled={currentPage <= 1}

@@ -172,7 +172,7 @@ export default function TiendaCheckout() {
           <div className="lg:col-span-2 space-y-6 min-w-0">
 
             {/* Datos de contacto */}
-            <div className="bg-white rounded-2xl shadow-sm p-6">
+            <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-800 text-lg mb-5 flex items-center gap-2">
                 <span className="w-7 h-7 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold">1</span>
                 Datos de contacto
@@ -196,7 +196,7 @@ export default function TiendaCheckout() {
             </div>
 
             {/* Dirección de envío */}
-            <div className="bg-white rounded-2xl shadow-sm p-6">
+            <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-800 text-lg mb-5 flex items-center gap-2">
                 <span className="w-7 h-7 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold">2</span>
                 Dirección de envío
@@ -209,7 +209,7 @@ export default function TiendaCheckout() {
                     className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm
                                focus:outline-none focus:ring-2 focus:ring-indigo-300 transition" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="min-w-0">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Ciudad</label>
                     <input value={form.ciudad} onChange={e => upd('ciudad', e.target.value)} placeholder="Lima"
@@ -234,7 +234,7 @@ export default function TiendaCheckout() {
             </div>
 
             {/* Método de pago */}
-            <div className="bg-white rounded-2xl shadow-sm p-6">
+            <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6">
               <h2 className="font-bold text-gray-800 text-lg mb-5 flex items-center gap-2">
                 <span className="w-7 h-7 bg-indigo-600 text-white rounded-full flex items-center justify-center text-sm font-bold">3</span>
                 Método de pago
@@ -292,7 +292,7 @@ export default function TiendaCheckout() {
                     <p>Titular: <strong>TiendaOnline SAC</strong></p>
                     <p className="text-indigo-700 font-bold">Monto: {fmt(totalFinal)}</p>
                   </div>
-                  <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-medium text-blue-700 mb-1 block">Nro. de operación</label>
                       <input value={datosPago.numero_cuenta} onChange={e => updPago('numero_cuenta', e.target.value)}
@@ -343,7 +343,7 @@ export default function TiendaCheckout() {
 
           {/* ── Resumen ── */}
           <div>
-            <div className="bg-white rounded-2xl shadow-sm p-6 sticky top-24 space-y-5">
+            <div className="bg-white rounded-2xl shadow-sm p-4 sm:p-6 sticky top-24 space-y-5">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-gray-800 text-lg">
                   Tu pedido <span className="text-sm font-normal text-gray-400">({items.length})</span>
@@ -420,7 +420,7 @@ export default function TiendaCheckout() {
                       onChange={e => { setCuponInput(e.target.value.toUpperCase()); setCuponError(''); }}
                       onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), validarCupon())}
                       placeholder="Ej. DESCUENTO20"
-                      className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm
+                      className="flex-1 min-w-0 px-3 py-2 border border-gray-200 rounded-xl text-sm
                                  focus:outline-none focus:ring-2 focus:ring-indigo-300 uppercase" />
                     <button type="button" onClick={validarCupon} disabled={cuponLoading || !cuponInput.trim()}
                       className="px-3 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium

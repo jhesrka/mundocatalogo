@@ -82,7 +82,7 @@ function ProductCard({ p }) {
           <span className="absolute top-2 left-2 bg-slate-800/90 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">
             Agotado
           </span>
-        ) : p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) ? (
+        ) : Number(p.precio_venta) > 0 && p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) ? (
           <span className="absolute top-2 left-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
             OFERTA
           </span>
@@ -92,7 +92,7 @@ function ProductCard({ p }) {
             <MdStar className="text-xs" /> TOP
           </span>
         ) : null}
-        {!agotado && (
+        {!agotado && Number(p.precio_venta) > 0 && (
           <button onClick={handleAdd}
             aria-label="Agregar al carrito"
             className={`absolute bottom-2 right-2 p-2 sm:p-2.5 text-white rounded-xl opacity-100 translate-y-0 md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 hover:scale-110 transition-all duration-300 shadow-lg z-30 ${
@@ -105,22 +105,24 @@ function ProductCard({ p }) {
       <div className="p-3 sm:p-4 flex flex-col flex-1">
         {p.categoria && <span className="text-[11px] sm:text-xs text-indigo-500 font-medium mb-1">{p.categoria}</span>}
         <h3 className="text-[13px] sm:text-sm font-semibold text-gray-800 group-hover:text-indigo-700 transition-colors mb-2 line-clamp-2 flex-1">{p.nombre}</h3>
-        <div className="flex items-end gap-1.5 sm:gap-2 flex-wrap">
-          {p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) ? (
-            <>
+        {Number(p.precio_venta) > 0 && (
+          <div className="flex items-end gap-1.5 sm:gap-2 flex-wrap">
+            {p.precio_oferta && parseFloat(p.precio_oferta) < parseFloat(p.precio_venta) ? (
+              <>
+                <span className="text-sm sm:text-base font-extrabold text-indigo-600">
+                  {fmt(p.precio_oferta)}
+                </span>
+                <span className="text-[11px] sm:text-xs text-gray-400 line-through">
+                  {fmt(p.precio_venta)}
+                </span>
+              </>
+            ) : (
               <span className="text-sm sm:text-base font-extrabold text-indigo-600">
-                {fmt(p.precio_oferta)}
-              </span>
-              <span className="text-[11px] sm:text-xs text-gray-400 line-through">
                 {fmt(p.precio_venta)}
               </span>
-            </>
-          ) : (
-            <span className="text-sm sm:text-base font-extrabold text-indigo-600">
-              {fmt(p.precio_venta)}
-            </span>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -245,24 +247,26 @@ function OfertasCarrusel({ ofertas }) {
               </p>
             )}
 
-            <div className="animate-hero-item flex flex-wrap items-baseline justify-center md:justify-start gap-2.5 sm:gap-3.5 pt-0.5 sm:pt-1" style={{ animationDelay: '215ms' }}>
-              <span
-                className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]"
-                style={{ color: '#ffffff', textShadow: `0 0 28px ${accent}66` }}
-              >
-                {fmt(tieneOferta ? p.precio_oferta : p.precio_venta)}
-              </span>
-              {tieneOferta && (
-                <>
-                  <span className="text-sm sm:text-lg text-slate-400 line-through">
-                    {fmt(p.precio_venta)}
-                  </span>
-                  <span className="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 backdrop-blur-sm">
-                    Ahorras {fmt(ahorro)}
-                  </span>
-                </>
-              )}
-            </div>
+            {Number(p.precio_venta) > 0 && (
+              <div className="animate-hero-item flex flex-wrap items-baseline justify-center md:justify-start gap-2.5 sm:gap-3.5 pt-0.5 sm:pt-1" style={{ animationDelay: '215ms' }}>
+                <span
+                  className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]"
+                  style={{ color: '#ffffff', textShadow: `0 0 28px ${accent}66` }}
+                >
+                  {fmt(tieneOferta ? p.precio_oferta : p.precio_venta)}
+                </span>
+                {tieneOferta && (
+                  <>
+                    <span className="text-sm sm:text-lg text-slate-400 line-through">
+                      {fmt(p.precio_venta)}
+                    </span>
+                    <span className="text-[11px] sm:text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 backdrop-blur-sm">
+                      Ahorras {fmt(ahorro)}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
 
             <div className="animate-hero-item flex flex-wrap gap-2.5 sm:gap-3 justify-center md:justify-start pt-1.5 sm:pt-2" style={{ animationDelay: '285ms' }}>
               <button
@@ -277,18 +281,20 @@ function OfertasCarrusel({ ofertas }) {
                 <span>Ver producto</span>
                 <MdArrowForward className="transition-transform duration-300 group-hover/btn:translate-x-1" />
               </button>
-              <button
-                type="button"
-                disabled={agotado}
-                onClick={() => !agotado && agregar({
-                  producto_id: p.id, variante_id: null, nombre: p.nombre,
-                  imagen: p.imagen_principal,
-                  precio_unitario: parseFloat(tieneOferta ? p.precio_oferta : p.precio_venta), sku: p.slug,
-                })}
-                className="group/cartbtn inline-flex items-center gap-1.5 sm:gap-2 font-semibold px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl border border-white/25 bg-slate-900/50 hover:bg-white/15 hover:border-white/55 hover:-translate-y-0.5 text-white backdrop-blur-md transition-all duration-300 text-xs sm:text-base disabled:opacity-45 disabled:cursor-not-allowed shadow-lg"
-              >
-                <MdShoppingCart className="transition-transform duration-300 group-hover/cartbtn:scale-110" /> {agotado ? 'Agotado' : 'Añadir al carrito'}
-              </button>
+              {Number(p.precio_venta) > 0 && (
+                <button
+                  type="button"
+                  disabled={agotado}
+                  onClick={() => !agotado && agregar({
+                    producto_id: p.id, variante_id: null, nombre: p.nombre,
+                    imagen: p.imagen_principal,
+                    precio_unitario: parseFloat(tieneOferta ? p.precio_oferta : p.precio_venta), sku: p.slug,
+                  })}
+                  className="group/cartbtn inline-flex items-center gap-1.5 sm:gap-2 font-semibold px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl border border-white/25 bg-slate-900/50 hover:bg-white/15 hover:border-white/55 hover:-translate-y-0.5 text-white backdrop-blur-md transition-all duration-300 text-xs sm:text-base disabled:opacity-45 disabled:cursor-not-allowed shadow-lg"
+                >
+                  <MdShoppingCart className="transition-transform duration-300 group-hover/cartbtn:scale-110" /> {agotado ? 'Agotado' : 'Añadir al carrito'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -621,9 +627,9 @@ export default function TiendaHome() {
                         />
                       </svg>
 
-                      <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+                      <div className="relative z-10 flex items-center gap-2 sm:gap-3.5 min-w-0">
                         {cat.imagen_url && (
-                          <div className="w-13 h-13 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/70 shadow-xs flex-shrink-0">
+                          <div className="w-9 h-9 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/70 shadow-xs flex-shrink-0">
                             <img
                               src={imgUrl(cat.imagen_url)}
                               alt={cat.nombre}
@@ -644,7 +650,7 @@ export default function TiendaHome() {
                         </div>
                       </div>
 
-                      <span className="relative z-10 w-7 h-7 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 shadow-md ring-2 sm:ring-4 ring-indigo-50 group-hover:ring-indigo-200/80 group-hover:scale-110 transition-all duration-300 overflow-hidden">
+                      <span className="relative z-10 hidden sm:flex w-9 h-9 lg:w-10 lg:h-10 rounded-full bg-indigo-600 text-white items-center justify-center flex-shrink-0 shadow-md ring-2 sm:ring-4 ring-indigo-50 group-hover:ring-indigo-200/80 group-hover:scale-110 transition-all duration-300 overflow-hidden">
                         <MdArrowForward className="text-sm sm:text-base transition-transform duration-300 group-hover:translate-x-0.5" />
                       </span>
                     </Link>
@@ -667,7 +673,7 @@ export default function TiendaHome() {
                 Ver todo <MdArrowForward />
               </Link>
             </Reveal>
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {destacados.slice(0, 4).map((p, idx) => (
                 <StaggerItem key={p.id} index={idx} variant="fadeScale">
                   <ProductCard p={p} />
@@ -744,7 +750,7 @@ export default function TiendaHome() {
                 Ver todo <MdArrowForward />
               </Link>
             </Reveal>
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {recientes.slice(0, 4).map((p, idx) => (
                 <StaggerItem key={p.id} index={idx} variant="fadeScale">
                   <ProductCard p={p} />

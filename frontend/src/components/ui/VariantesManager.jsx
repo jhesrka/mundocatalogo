@@ -93,13 +93,13 @@ export default function VariantesManager({ productoId }) {
   return (
     <div className="space-y-4">
       {/* Formulario nueva/editar variante */}
-      <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
+      <div className="bg-slate-50 rounded-xl p-3 sm:p-4 border border-slate-200">
         <h4 className="font-semibold text-slate-700 mb-3">
           {editando ? '✏️ Editar variante' : '➕ Nueva variante'}
         </h4>
         <form onSubmit={guardar} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2">
               <label className="label">SKU de variante <span className="text-red-500">*</span></label>
               <input className="input" placeholder="Ej: LAPTOP-AZUL-16GB" required
                 value={form.sku_variante}
@@ -150,7 +150,7 @@ export default function VariantesManager({ productoId }) {
             ))}
           </div>
 
-          <div className="flex gap-2 pt-1">
+          <div className="flex flex-wrap gap-2 pt-1">
             <button type="submit" className="btn-primary btn-sm">
               <MdCheck /> {editando ? 'Actualizar' : 'Crear variante'}
             </button>
@@ -170,21 +170,21 @@ export default function VariantesManager({ productoId }) {
           <div className="space-y-2">
             {variantes.map(v => (
               <div key={v.id} className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-3 bg-white">
-                  <div className="flex items-center gap-3 flex-1">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-3 bg-white">
+                  <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
                     <button type="button" onClick={() => setExpandido(expandido === v.id ? null : v.id)}
-                      className="text-slate-400 hover:text-slate-600">
+                      className="text-slate-400 hover:text-slate-600 flex-shrink-0 mt-0.5 sm:mt-0">
                       {expandido === v.id ? <MdExpandLess /> : <MdExpandMore />}
                     </button>
-                    <div>
-                      <code className="text-sm font-mono font-medium text-indigo-700">{v.sku_variante}</code>
+                    <div className="min-w-0 flex-1">
+                      <code className="text-sm font-mono font-medium text-indigo-700 break-all sm:break-normal">{v.sku_variante}</code>
                       {v.atributos_texto && (
                         <p className="text-xs text-slate-500 mt-0.5">{v.atributos_texto}</p>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 pl-7 sm:pl-0 flex-shrink-0">
+                    <div className="text-left sm:text-right">
                       <p className="text-sm font-semibold">{fmt(v.precio_venta)}</p>
                       <p className="text-xs text-slate-400">Stock: {v.stock ?? 0}</p>
                     </div>
@@ -200,7 +200,7 @@ export default function VariantesManager({ productoId }) {
                   </div>
                 </div>
                 {expandido === v.id && (
-                  <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 grid grid-cols-3 gap-3 text-sm">
+                  <div className="px-3 sm:px-4 py-3 bg-slate-50 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-sm">
                     <div><span className="text-slate-500">Precio costo:</span> <span className="font-medium">{fmt(v.precio_costo)}</span></div>
                     <div><span className="text-slate-500">Precio venta:</span> <span className="font-medium">{fmt(v.precio_venta)}</span></div>
                     <div><span className="text-slate-500">Precio oferta:</span> <span className="font-medium">{fmt(v.precio_oferta)}</span></div>

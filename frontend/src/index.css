@@ -63,7 +63,7 @@
   .btn-sm { @apply btn px-3 py-1.5 text-xs; }
 
   .card {
-    @apply bg-white rounded-2xl shadow-sm border border-slate-100 p-6;
+    @apply bg-white rounded-2xl shadow-sm border border-slate-100 p-4 sm:p-5 lg:p-6;
   }
   .input {
     @apply w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white
@@ -91,30 +91,53 @@
   }
   .table { @apply w-full text-sm; }
   .table th {
-    @apply bg-slate-50 text-slate-500 font-semibold text-left px-4 py-3 uppercase tracking-wider text-xs border-b border-slate-100;
+    @apply bg-slate-50 text-slate-500 font-semibold text-left px-3 py-2.5 lg:px-4 lg:py-3 uppercase tracking-wider text-xs border-b border-slate-100;
   }
   .table td {
-    @apply px-4 py-3 border-b border-slate-50 text-slate-700;
+    @apply px-3 py-2.5 lg:px-4 lg:py-3 border-b border-slate-50 text-slate-700;
   }
   .table tr:hover td { @apply bg-slate-50; }
   .table tr:last-child td { @apply border-b-0; }
 
   .sidebar-link {
-    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
-           text-white/65 hover:text-white hover:bg-white/10 transition-all duration-150;
+    @apply relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
+           text-slate-200/80 hover:text-white hover:bg-white/[0.07] transition-all duration-150 border border-transparent;
+  }
+  .sidebar-link svg {
+    color: rgb(var(--color-primary-300) / 0.82);
+    transition: color 0.15s ease, transform 0.15s ease;
+  }
+  .sidebar-link:hover svg {
+    color: rgb(var(--color-primary-300));
+    transform: translateX(1px);
   }
   .sidebar-link.active {
-    @apply bg-white text-indigo-700 font-semibold shadow-lg;
+    color: #ffffff;
+    font-weight: 600;
+    background: linear-gradient(90deg, rgb(var(--color-primary-500) / 0.30) 0%, rgb(var(--color-primary-400) / 0.08) 100%);
+    border-color: rgb(var(--color-primary-400) / 0.44);
+    box-shadow: 0 8px 20px -6px rgb(var(--color-primary-500) / 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .sidebar-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 22%;
+    bottom: 22%;
+    width: 3px;
+    border-radius: 9999px;
+    background: rgb(var(--color-primary-300));
+    box-shadow: 0 0 10px rgb(var(--color-primary-400));
   }
   .sidebar-link.active svg {
-    @apply text-indigo-600;
+    color: rgb(var(--color-primary-300));
   }
 
   .stat-card {
-    @apply card flex items-center gap-4;
+    @apply card flex items-center gap-3 lg:gap-4;
   }
   .stat-icon {
-    @apply w-14 h-14 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0;
+    @apply w-11 h-11 sm:w-12 sm:h-12 lg:w-14 lg:h-14 rounded-2xl flex items-center justify-center text-xl lg:text-2xl flex-shrink-0;
   }
 }
 
@@ -209,9 +232,12 @@
   }
 }
 
-/* Gradiente del sidebar */
+/* Gradiente glass profundo del sidebar conectado al color global */
 .sidebar-gradient {
-  background: linear-gradient(160deg, var(--sidebar-from) 0%, var(--sidebar-via) 50%, var(--sidebar-to) 100%);
+  background:
+    radial-gradient(circle at 18% 8%, rgb(var(--color-primary-500) / 0.18) 0%, transparent 46%),
+    radial-gradient(circle at 86% 92%, rgb(var(--color-primary-400) / 0.14) 0%, transparent 46%),
+    linear-gradient(175deg, rgb(var(--color-primary-950)) 0%, var(--sidebar-from) 50%, rgb(var(--color-primary-950)) 100%);
 }
 
 /* Scrollbar minimalista del menú lateral adaptada al tema */

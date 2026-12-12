@@ -74,7 +74,7 @@ export default function TiendaLogin() {
           ))}
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm p-8">
+        <div className="bg-white rounded-2xl shadow-sm p-5 sm:p-8">
           {tab === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
@@ -114,7 +114,7 @@ export default function TiendaLogin() {
             </form>
           ) : (
             <form onSubmit={handleRegistro} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Nombres *</label>
                   <div className="relative">

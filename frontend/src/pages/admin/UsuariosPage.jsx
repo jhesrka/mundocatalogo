@@ -210,18 +210,18 @@ export default function UsuariosPage() {
               <table className="w-full">
                 <thead className="bg-slate-50/90 border-b border-slate-100">
                   <tr>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Usuario</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Email</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Rol</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Último acceso</th>
-                    <th className="text-right px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Usuario</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Email</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Rol</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Último acceso</th>
+                    <th className="text-right px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {paginados.map(u => (
                     <tr key={u.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-6 py-4">
+                      <td className="px-3 sm:px-6 py-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl flex items-center justify-center font-bold text-white text-sm flex-shrink-0 shadow-xs">
                             {u.nombre?.[0]?.toUpperCase()}
@@ -232,13 +232,13 @@ export default function UsuariosPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-600 hidden sm:table-cell">{u.email}</td>
-                      <td className="px-6 py-4">
+                      <td className="px-3 sm:px-6 py-4 text-sm text-slate-600 hidden sm:table-cell">{u.email}</td>
+                      <td className="px-3 sm:px-6 py-4">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold border capitalize ${ROL_COLOR[u.rol] || 'bg-slate-100 text-slate-600 border-slate-200'}`}>
                           {u.rol}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-3 sm:px-6 py-4">
                         {u.activo ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -251,10 +251,10 @@ export default function UsuariosPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-sm text-slate-400 hidden md:table-cell">
+                      <td className="px-3 sm:px-6 py-4 text-sm text-slate-400 hidden md:table-cell">
                         {u.ultimo_acceso ? new Date(u.ultimo_acceso).toLocaleDateString('es-PE') : 'Nunca'}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td className="px-3 sm:px-6 py-4 text-right">
                         <button
                           type="button"
                           onClick={() => openEdit(u)}
@@ -271,14 +271,14 @@ export default function UsuariosPage() {
             </div>
 
             {/* Footer de Paginación (10 por página) */}
-            <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
               <p className="text-xs text-slate-500">
                 Mostrando <span className="font-semibold text-slate-700">{showingFrom}–{showingTo}</span> de{' '}
                 <span className="font-semibold text-slate-700">{filtrados.length}</span> usuarios
               </p>
 
               {totalPages > 1 && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
                     disabled={currentPage === 1}
@@ -326,9 +326,9 @@ export default function UsuariosPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-modal-pop"
+            className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden animate-modal-pop"
           >
-            <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2.5">
                 <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
                   <MdAdminPanelSettings className="text-lg" />
@@ -346,7 +346,7 @@ export default function UsuariosPage() {
                 <MdClose className="text-lg" />
               </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="label">Nombre completo *</label>
                 <input

@@ -255,7 +255,7 @@ export default function ComprasPage() {
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50/90 border-b border-slate-100">
                     <tr>
-                      <th className="text-left px-5 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Número</th>
+                      <th className="text-left px-3 sm:px-5 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Número</th>
                       <th className="text-left px-3 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Proveedor</th>
                       <th className="text-left px-3 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total</th>
                       <th className="text-left px-3 py-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
@@ -277,7 +277,7 @@ export default function ComprasPage() {
                             selected ? 'bg-indigo-50/80' : 'hover:bg-slate-50/80'
                           }`}
                         >
-                          <td className="px-5 py-3.5">
+                          <td className="px-3 sm:px-5 py-3.5">
                             <p className="font-mono font-bold text-xs text-indigo-700">{c.numero}</p>
                             <p className="text-[11px] text-slate-400">{c.created_at?.slice(0,10)}</p>
                           </td>
@@ -481,19 +481,21 @@ export default function ComprasPage() {
               {form.items.length > 0 && (
                 <div className="space-y-2 max-h-52 overflow-y-auto border border-slate-100 rounded-xl p-2">
                   {form.items.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2 bg-slate-50 rounded-xl p-3">
+                    <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-50 rounded-xl p-3">
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{item.nombre_producto}</p>
                         <p className="text-xs text-slate-400 font-mono">{item.codigo}</p>
                       </div>
-                      <input type="number" min="1" step="0.001" value={item.cantidad_pedida}
-                        onChange={e => updateItem(idx, 'cantidad_pedida', e.target.value)}
-                        className="input w-20 text-center text-sm" placeholder="Cant." />
-                      <input type="number" step="0.01" value={item.precio_unitario}
-                        onChange={e => updateItem(idx, 'precio_unitario', e.target.value)}
-                        className="input w-28 text-sm" placeholder="Precio" />
-                      <span className="text-sm font-semibold w-20 text-right">{fmt(item.cantidad_pedida * item.precio_unitario)}</span>
-                      <button type="button" onClick={() => quitarItem(idx)} className="text-rose-400 hover:text-rose-600 p-1"><MdClose /></button>
+                      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                        <input type="number" min="1" step="0.001" value={item.cantidad_pedida}
+                          onChange={e => updateItem(idx, 'cantidad_pedida', e.target.value)}
+                          className="input w-20 text-center text-sm" placeholder="Cant." />
+                        <input type="number" step="0.01" value={item.precio_unitario}
+                          onChange={e => updateItem(idx, 'precio_unitario', e.target.value)}
+                          className="input w-24 sm:w-28 text-sm" placeholder="Precio" />
+                        <span className="text-sm font-semibold min-w-[70px] text-right">{fmt(item.cantidad_pedida * item.precio_unitario)}</span>
+                        <button type="button" onClick={() => quitarItem(idx)} className="text-rose-400 hover:text-rose-600 p-1"><MdClose /></button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -557,12 +559,12 @@ export default function ComprasPage() {
                       </div>
                     </div>
                     {r.pendiente > 0 ? (
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                         <label className="text-sm font-medium text-slate-700 whitespace-nowrap">Recibir ahora:</label>
                         <input type="number" min="0" max={r.pendiente} step="1"
                           value={r.cantidad_recibida}
                           onChange={e => updRec(idx, e.target.value)}
-                          className="input flex-1 text-center font-bold text-indigo-700" />
+                          className="input flex-1 min-w-[80px] text-center font-bold text-indigo-700" />
                         <span className="text-sm text-slate-400 whitespace-nowrap">de {r.pendiente}</span>
                       </div>
                     ) : (

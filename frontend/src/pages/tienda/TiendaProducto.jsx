@@ -149,7 +149,7 @@ export default function TiendaProducto() {
     <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 py-8">
 
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-gray-500 mb-6">
+      <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-500 mb-4 sm:mb-6">
         <Link to="/tienda" className="hover:text-indigo-600">Inicio</Link>
         <span>/</span>
         <Link to="/tienda/catalogo" className="hover:text-indigo-600">Catálogo</Link>
@@ -244,12 +244,14 @@ export default function TiendaProducto() {
             }
           </div>
 
-          <div className="mb-5">
-            <div className="flex items-end gap-3">
-              <span className="text-4xl font-extrabold text-indigo-600">{fmt(precioActivo)}</span>
-              {descuento && <span className="text-xl text-gray-400 line-through mb-1">{fmt(precioOriginal)}</span>}
+          {Number(precioActivo) > 0 && (
+            <div className="mb-5">
+              <div className="flex items-end gap-3">
+                <span className="text-4xl font-extrabold text-indigo-600">{fmt(precioActivo)}</span>
+                {descuento && <span className="text-xl text-gray-400 line-through mb-1">{fmt(precioOriginal)}</span>}
+              </div>
             </div>
-          </div>
+          )}
 
           {prod.descripcion_corta && (
             <p className="text-gray-600 text-sm mb-5 leading-relaxed">{prod.descripcion_corta}</p>
@@ -296,19 +298,25 @@ export default function TiendaProducto() {
           </div>
 
           {/* CTA */}
-          <div className="flex gap-3">
-            <button onClick={handleAgregar} disabled={stockActual === 0}
-              className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-base transition-all ${
-                agregado ? 'bg-green-600 text-white'
-                  : stockActual === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                  : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg hover:shadow-indigo-200'
-              }`}>
-              {agregado
-                ? <><MdCheck className="text-xl" /> Agregado</>
-                : <><MdShoppingCart className="text-xl" /> Agregar al carrito</>
-              }
-            </button>
-          </div>
+          {Number(precioActivo) > 0 ? (
+            <div className="flex gap-3">
+              <button onClick={handleAgregar} disabled={stockActual === 0}
+                className={`flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-base transition-all ${
+                  agregado ? 'bg-green-600 text-white'
+                    : stockActual === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg hover:shadow-indigo-200'
+                }`}>
+                {agregado
+                  ? <><MdCheck className="text-xl" /> Agregado</>
+                  : <><MdShoppingCart className="text-xl" /> Agregar al carrito</>
+                }
+              </button>
+            </div>
+          ) : (
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm text-slate-600 font-medium text-center">
+              Precio disponible bajo consulta
+            </div>
+          )}
 
           {/* Beneficios */}
           <div className="mt-6 grid grid-cols-2 gap-3">
@@ -324,7 +332,7 @@ export default function TiendaProducto() {
 
       {/* Descripción larga */}
       {prod.descripcion && (
-        <div className="mt-12 bg-white rounded-2xl shadow-sm p-8">
+        <div className="mt-8 sm:mt-12 bg-white rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8">
           <h2 className="text-xl font-bold text-gray-800 mb-4">Descripción del producto</h2>
           <div className="prose prose-sm max-w-none text-gray-600 leading-relaxed whitespace-pre-line">
             {prod.descripcion}
@@ -333,7 +341,7 @@ export default function TiendaProducto() {
       )}
 
       {/* Valoraciones */}
-      <div className="mt-12 bg-white rounded-2xl shadow-sm p-8">
+      <div className="mt-8 sm:mt-12 bg-white rounded-2xl shadow-sm p-4 sm:p-6 lg:p-8">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
           <div>
             <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
@@ -414,7 +422,7 @@ export default function TiendaProducto() {
       {prod.relacionados?.length > 0 && (
         <div className="mt-12">
           <h2 className="text-xl font-bold text-gray-800 mb-5">Productos relacionados</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
             {prod.relacionados.map(r => (
               <Link key={r.id} to={`/tienda/producto/${r.slug}`}
                 className="group bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition">
@@ -424,7 +432,9 @@ export default function TiendaProducto() {
                 </div>
                 <div className="p-3">
                   <p className="text-sm font-medium text-gray-800 line-clamp-2">{r.nombre}</p>
-                  <p className="text-indigo-600 font-bold text-sm mt-1">{fmt(r.precio_oferta || r.precio_venta)}</p>
+                  {Number(r.precio_venta) > 0 && (
+                    <p className="text-indigo-600 font-bold text-sm mt-1">{fmt(r.precio_oferta || r.precio_venta)}</p>
+                  )}
                 </div>
               </Link>
             ))}

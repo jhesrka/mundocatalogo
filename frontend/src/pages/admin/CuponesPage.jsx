@@ -273,12 +273,12 @@ export default function CuponesPage() {
               <table className="w-full">
                 <thead className="bg-slate-50/90 border-b border-slate-100">
                   <tr>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Código</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Descuento</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Uso</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Vigencia</th>
-                    <th className="text-left px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
-                    <th className="text-right px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Código</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Descuento</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden sm:table-cell">Uso</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider hidden md:table-cell">Vigencia</th>
+                    <th className="text-left px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Estado</th>
+                    <th className="text-right px-3 sm:px-6 py-3.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -286,7 +286,7 @@ export default function CuponesPage() {
                     const est = estado(c);
                     return (
                       <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-6 py-4">
+                        <td className="px-3 sm:px-6 py-4">
                           <div className="flex items-center gap-2">
                             <code className="bg-indigo-50 text-indigo-700 border border-indigo-100 font-bold px-2.5 py-1 rounded-lg text-xs tracking-wider">
                               {c.codigo}
@@ -302,7 +302,7 @@ export default function CuponesPage() {
                           </div>
                           {c.descripcion && <p className="text-xs text-slate-400 mt-1 line-clamp-1">{c.descripcion}</p>}
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td className="px-3 sm:px-6 py-4 whitespace-nowrap">
                           <span className="font-bold text-slate-800">
                             {c.tipo === 'porcentaje' ? `${c.valor}%` : `${simbolo} ${Number(c.valor).toFixed(2)}`}
                           </span>
@@ -318,13 +318,13 @@ export default function CuponesPage() {
                           {c.fecha_inicio ? new Date(c.fecha_inicio).toLocaleDateString('es-PE') : '—'}
                           {c.fecha_fin ? ` → ${new Date(c.fecha_fin).toLocaleDateString('es-PE')}` : ''}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 sm:px-6 py-4">
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${est.cls}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${est.dot}`} />
                             {est.label}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-3 sm:px-6 py-4">
                           <div className="flex gap-1.5 justify-end">
                             <button
                               type="button"
@@ -352,14 +352,14 @@ export default function CuponesPage() {
             </div>
 
             {/* Footer de Paginación (10 por página) */}
-            <div className="px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="px-4 sm:px-6 py-4 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
               <p className="text-xs text-slate-500">
                 Mostrando <span className="font-semibold text-slate-700">{showingFrom}–{showingTo}</span> de{' '}
                 <span className="font-semibold text-slate-700">{filtrados.length}</span> cupones
               </p>
 
               {totalPages > 1 && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
                     disabled={currentPage === 1}

@@ -358,7 +358,7 @@ export default function ClientesPage() {
             <div className="space-y-4 animate-fade-in">
               {/* Header perfil */}
               <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 sm:p-6">
-                <div className="flex items-start gap-4">
+                <div className="flex flex-wrap sm:flex-nowrap items-start gap-4">
                   <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${avatarGrad(0)} flex items-center justify-center text-white font-extrabold text-2xl flex-shrink-0 shadow-sm`}>
                     {avatar(perfil)}
                   </div>
@@ -379,7 +379,7 @@ export default function ClientesPage() {
                 </div>
 
                 {/* KPIs cliente */}
-                <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-slate-100">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 pt-4 border-t border-slate-100">
                   <div className="bg-slate-50/80 rounded-xl p-3 text-center">
                     <div className="flex items-center justify-center text-indigo-600 mb-1">
                       <MdShoppingCart className="text-lg" />
