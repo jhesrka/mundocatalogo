@@ -11,7 +11,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|sw-admin\\.js|pwa-icon-.*\\.png|favicon\\.svg|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
