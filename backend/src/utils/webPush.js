@@ -1,7 +1,6 @@
-const webpush = require('web-push');
 const db = require('../config/database');
-const mysqlSchema = require('../db/schema-mysql');
-const postgresSchema = require('../db/schema-postgres');
+
+const getWebPush = () => require('web-push');
 
 let tableEnsured = false;
 let vapidConfigured = false;
@@ -9,7 +8,9 @@ let cachedKeys = null;
 
 async function ensurePushTable() {
   if (tableEnsured) return;
-  const schema = db.isPostgres ? postgresSchema : mysqlSchema;
+  const schema = db.isPostgres
+    ? require('../db/schema-postgres')
+    : require('../db/schema-mysql');
   const ddl = schema.TABLES.find((t) => t.includes('push_subscriptions'));
   if (ddl) {
     await db.query(ddl);
@@ -43,7 +44,7 @@ async function getVapidKeys() {
     return cachedKeys;
   }
 
-  const generated = webpush.generateVAPIDKeys();
+  const generated = getWebPush().generateVAPIDKeys();
   const upsertSql = db.sql.upsert('configuracion', ['clave', 'valor'], ['clave'], ['valor']);
   await db.query(upsertSql, ['vapid_public_key', generated.publicKey]);
   await db.query(upsertSql, ['vapid_private_key', generated.privateKey]);
@@ -56,7 +57,7 @@ async function configureWebPush() {
   const keys = await getVapidKeys();
   if (!vapidConfigured) {
     const subject = process.env.VAPID_SUBJECT || 'mailto:admin@tiendaonline.com';
-    webpush.setVapidDetails(subject, keys.publicKey, keys.privateKey);
+    getWebPush().setVapidDetails(subject, keys.publicKey, keys.privateKey);
     vapidConfigured = true;
   }
   return keys;
@@ -120,7 +121,7 @@ async function enviarPushAdmins({ title, body, url = '/admin/pedidos', tag = 'nu
     await Promise.allSettled(
       subs.map(async (sub) => {
         try {
-          await webpush.sendNotification(
+          await getWebPush().sendNotification(
             {
               endpoint: sub.endpoint,
               keys: { p256dh: sub.p256dh, auth: sub.auth },

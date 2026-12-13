@@ -2,12 +2,6 @@ const router = require('express').Router();
 const db = require('../config/database');
 const { ok, fail } = require('../utils/response');
 const { authMiddleware } = require('../middlewares/auth');
-const {
-  getPublicVapidKey,
-  saveSubscription,
-  removeSubscription,
-  enviarPushAdmins,
-} = require('../utils/webPush');
 
 // GET /api/pwa/admin-manifest.json  (Público: exclusivo para scope /admin)
 router.get('/admin-manifest.json', async (req, res) => {
@@ -79,6 +73,7 @@ router.get('/admin-manifest.json', async (req, res) => {
 // GET /api/pwa/vapid-public-key
 router.get('/vapid-public-key', authMiddleware, async (req, res) => {
   try {
+    const { getPublicVapidKey } = require('../utils/webPush');
     const publicKey = await getPublicVapidKey();
     return ok(res, { data: { publicKey } });
   } catch (err) {
@@ -90,6 +85,7 @@ router.get('/vapid-public-key', authMiddleware, async (req, res) => {
 // POST /api/pwa/subscribe
 router.post('/subscribe', authMiddleware, async (req, res) => {
   try {
+    const { saveSubscription } = require('../utils/webPush');
     const { subscription } = req.body;
     await saveSubscription({
       usuarioId: req.usuario?.id,
@@ -106,6 +102,7 @@ router.post('/subscribe', authMiddleware, async (req, res) => {
 // POST /api/pwa/unsubscribe
 router.post('/unsubscribe', authMiddleware, async (req, res) => {
   try {
+    const { removeSubscription } = require('../utils/webPush');
     const { endpoint } = req.body;
     await removeSubscription(endpoint);
     return ok(res, { data: { subscribed: false } }, 'Notificaciones desactivadas en este dispositivo');
@@ -118,6 +115,7 @@ router.post('/unsubscribe', authMiddleware, async (req, res) => {
 // POST /api/pwa/test-push
 router.post('/test-push', authMiddleware, async (req, res) => {
   try {
+    const { enviarPushAdmins } = require('../utils/webPush');
     const result = await enviarPushAdmins({
       title: '🔔 Prueba de Notificaciones Admin',
       body: 'Así recibirás los avisos cada vez que llegue un nuevo pedido en tu tienda.',
