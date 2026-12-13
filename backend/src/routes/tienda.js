@@ -8,7 +8,6 @@ const db      = require('../config/database');
 const bcrypt  = require('bcryptjs');
 const jwt     = require('jsonwebtoken');
 const { ok, fail, paginate } = require('../utils/response');
-const { enviarPushAdmins } = require('../utils/webPush');
 
 // ─── Middleware auth CLIENTE ──────────────────────────────
 const clienteAuth = (req, res, next) => {
@@ -581,6 +580,7 @@ router.post('/pedidos', async (req, res) => {
     // Notificar en segundo plano a los dispositivos Admin suscritos (no bloquea la respuesta al cliente)
     (async () => {
       try {
+        const { enviarPushAdmins } = require('../utils/webPush');
         const [[cfgMoneda]] = await db.query("SELECT valor FROM configuracion WHERE clave = 'tienda_moneda_simbolo'");
         const [[pendRow]] = await db.query("SELECT COUNT(*) AS cnt FROM pedidos WHERE estado = 'pendiente'");
         const sim = cfgMoneda?.valor || '$';

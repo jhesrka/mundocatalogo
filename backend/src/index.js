@@ -42,7 +42,8 @@ const db = require('./config/database');
 const pickRouter = (mod, name) => {
   const fn = typeof mod === 'function' ? mod : mod?.default;
   if (typeof fn !== 'function') {
-    throw new TypeError(`Route "${name}" did not export a middleware function`);
+    const keys = mod && typeof mod === 'object' ? Object.keys(mod).join(',') : 'none';
+    throw new TypeError(`Route "${name}" did not export a middleware function (type=${typeof mod}, keys=${keys})`);
   }
   return fn;
 };
