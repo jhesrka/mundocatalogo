@@ -36,7 +36,9 @@ app.use(async (req, res, next) => {
 });
 
 // ── Rutas API ─────────────────────────────────────────────────
-app.use('/api', require('./routes'));
+const routesMod = require('./routes/index.js');
+const apiRoutes = typeof routesMod === 'function' ? routesMod : routesMod?.default;
+app.use('/api', apiRoutes);
 
 // ── Health check ──────────────────────────────────────────────
 app.get('/health', (req, res) => res.json({ ok: true, timestamp: new Date() }));
