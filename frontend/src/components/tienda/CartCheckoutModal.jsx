@@ -713,7 +713,7 @@ export default function CartCheckoutModal() {
 
               <div>
                 <p className="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2">Método de pago</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {METODOS.map((m) => {
                     const Icon = m.icon;
                     const active = metodo === m.id;
