@@ -98,7 +98,7 @@ router.get('/marcas', async (req, res) => {
        FROM marcas m
        LEFT JOIN productos p ON p.marca_id = m.id AND p.activo = 1${stockJoin}
        WHERE m.activo = 1
-       GROUP BY m.id
+       GROUP BY m.id, m.nombre, m.slug, m.logo
        HAVING COUNT(p.id) > 0
        ORDER BY m.nombre ASC`
     );
@@ -466,7 +466,7 @@ router.post('/pedidos', async (req, res) => {
     // Generar número de pedido
     const [[cfg]]     = await conn.query("SELECT valor FROM configuracion WHERE clave='pedido_prefijo'");
     const [[{ cnt }]] = await conn.query('SELECT COUNT(*) AS cnt FROM pedidos');
-    const numero = `${cfg?.valor||'PED'}-${new Date().getFullYear()}-${String(cnt+1).padStart(6,'0')}`;
+    const numero = `${cfg?.valor||'PED'}-${new Date().getFullYear()}-${String(Number(cnt)+1).padStart(6,'0')}`;
 
     // Calcular subtotal e impuesto
     let subtotal = 0, impuesto_monto = 0;
@@ -541,8 +541,9 @@ router.post('/pedidos', async (req, res) => {
     let cuponVals   = [];
     try {
       const [[col]] = await conn.query(
-        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='pedidos' AND COLUMN_NAME='cupon_codigo'`
+        db.isPostgres
+          ? "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'pedidos' AND column_name = 'cupon_codigo'"
+          : "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='pedidos' AND COLUMN_NAME='cupon_codigo'"
       );
       if (col) {
         cuponFields = ', cupon_codigo, descuento_monto';
