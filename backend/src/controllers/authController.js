@@ -64,3 +64,59 @@ exports.changePassword = async (req, res) => {
     return fail(res, 'Error interno', 500);
   }
 };
+
+exports.updateProfile = async (req, res) => {
+  try {
+    const { nombre, email, password_actual, password_nueva } = req.body;
+    const [rows] = await db.query('SELECT * FROM usuarios WHERE id = ?', [req.user.id]);
+    if (!rows.length) return fail(res, 'Usuario no encontrado', 404);
+
+    const usuario = rows[0];
+    const nuevoNombre = (nombre ?? usuario.nombre).trim();
+    const nuevoEmail = (email ?? usuario.email).trim();
+    if (!nuevoNombre || !nuevoEmail) {
+      return fail(res, 'Nombre y correo son requeridos', 400);
+    }
+
+    const cambiaEmail = nuevoEmail !== usuario.email;
+    const cambiaPassword = Boolean(password_nueva && password_nueva.trim());
+
+    if (cambiaEmail || cambiaPassword) {
+      if (!password_actual) {
+        return fail(res, 'Ingresa tu contraseña actual para confirmar los cambios', 400);
+      }
+      const valid = await bcrypt.compare(password_actual, usuario.password_hash);
+      if (!valid) return fail(res, 'Contraseña actual incorrecta', 401);
+    }
+
+    if (cambiaEmail) {
+      const [dup] = await db.query(
+        'SELECT id FROM usuarios WHERE email = ? AND id != ?',
+        [nuevoEmail, req.user.id]
+      );
+      if (dup.length) return fail(res, 'Ese correo ya está registrado', 409);
+    }
+
+    if (cambiaPassword) {
+      const hash = await bcrypt.hash(password_nueva, 10);
+      await db.query(
+        'UPDATE usuarios SET nombre = ?, email = ?, password_hash = ? WHERE id = ?',
+        [nuevoNombre, nuevoEmail, hash, req.user.id]
+      );
+    } else {
+      await db.query(
+        'UPDATE usuarios SET nombre = ?, email = ? WHERE id = ?',
+        [nuevoNombre, nuevoEmail, req.user.id]
+      );
+    }
+
+    const [updated] = await db.query(
+      'SELECT id, nombre, email, rol, foto_url, ultimo_acceso FROM usuarios WHERE id = ?',
+      [req.user.id]
+    );
+    return ok(res, { data: updated[0] }, 'Perfil actualizado');
+  } catch (err) {
+    console.error(err);
+    return fail(res, 'Error interno del servidor', 500);
+  }
+};

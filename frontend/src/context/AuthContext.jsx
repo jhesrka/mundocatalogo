@@ -23,8 +23,13 @@ export const AuthProvider = ({ children }) => {
     setUsuario(null);
   };
 
+  const updateUsuario = (nuevoUsuario) => {
+    localStorage.setItem('usuario', JSON.stringify(nuevoUsuario));
+    setUsuario(nuevoUsuario);
+  };
+
   return (
-    <AuthContext.Provider value={{ usuario, loading, login, logout }}>
+    <AuthContext.Provider value={{ usuario, loading, login, logout, updateUsuario }}>
       {children}
     </AuthContext.Provider>
   );

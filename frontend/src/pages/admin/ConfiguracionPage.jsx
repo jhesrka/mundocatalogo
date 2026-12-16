@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
 import {
-  MdSave, MdAdd, MdPerson, MdStore, MdPalette,
+  MdSave, MdAdd, MdPerson, MdStore, MdPalette, MdLock,
   MdCheck, MdWeb, MdTouchApp, MdShoppingCart, MdArrowForward,
   MdViewList, MdArrowUpward, MdArrowDownward, MdClose,
   MdViewCarousel, MdSearch, MdGavel, MdAttachMoney, MdInventory,
@@ -52,19 +53,59 @@ export default function ConfiguracionPage() {
   const [modalUser, setModalUser] = useState(false);
   const [userForm, setUserForm] = useState({ nombre: '', email: '', password: '', rol: 'vendedor' });
   const [userSearch, setUserSearch] = useState('');
+  const { usuario: currentUser, updateUsuario } = useAuth();
   const [userRolFilter, setUserRolFilter] = useState('');
   const [userPage, setUserPage] = useState(1);
+  const [perfilForm, setPerfilForm] = useState({
+    nombre: currentUser?.nombre || '',
+    email: currentUser?.email || '',
+    password_actual: '',
+    password_nueva: '',
+    password_confirmar: '',
+  });
+  const [savingPerfil, setSavingPerfil] = useState(false);
+
+  const guardarPerfil = async (e) => {
+    e.preventDefault();
+    if (perfilForm.password_nueva && perfilForm.password_nueva !== perfilForm.password_confirmar) {
+      toast.error('Las contraseñas nuevas no coinciden');
+      return;
+    }
+    setSavingPerfil(true);
+    try {
+      const { data } = await api.put('/auth/perfil', {
+        nombre: perfilForm.nombre,
+        email: perfilForm.email,
+        password_actual: perfilForm.password_actual || undefined,
+        password_nueva: perfilForm.password_nueva || undefined,
+      });
+      if (data?.data) updateUsuario(data.data);
+      setPerfilForm(f => ({ ...f, password_actual: '', password_nueva: '', password_confirmar: '' }));
+      toast.success('Datos de cuenta actualizados');
+      try {
+        const resUsers = await api.get('/usuarios');
+        setUsuarios(resUsers.data.data || []);
+      } catch {}
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Error al actualizar cuenta');
+    } finally {
+      setSavingPerfil(false);
+    }
+  };
 
   useEffect(() => {
-    Promise.all([
+    Promise.allSettled([
       api.get('/configuracion'),
       api.get('/usuarios'),
       api.get('/categorias'),
       api.get('/productos?limit=15'),
     ])
-      .then(async ([r1, r2, r3, r4]) => {
-        const cfgData = r1.data.data;
-        const recentProds = (r4.data.data || []).filter(p => p.activo).slice(0, 15);
+      .then(async ([res1, res2, res3, res4]) => {
+        const cfgData = res1.status === 'fulfilled' ? (res1.value.data.data || {}) : {};
+        const usersData = res2.status === 'fulfilled' ? (res2.value.data.data || []) : [];
+        const catsData = res3.status === 'fulfilled' ? (res3.value.data.data || []) : [];
+        const prodsData = res4.status === 'fulfilled' ? (res4.value.data.data || []) : [];
+        const recentProds = prodsData.filter(p => p.activo).slice(0, 15);
         const knownMap = {};
         recentProds.forEach(p => { knownMap[Number(p.id)] = p; });
 
@@ -88,8 +129,8 @@ export default function ConfiguracionPage() {
         } catch {}
 
         setConfig(cfgData);
-        setUsuarios(r2.data.data);
-        setCategorias((r3.data.data || []).filter(c => c.activo));
+        setUsuarios(usersData);
+        setCategorias(catsData.filter(c => c.activo));
         setProductos(recentProds);
         setHeroKnownProds(knownMap);
       })
@@ -1934,6 +1975,81 @@ export default function ConfiguracionPage() {
       {/* Pestaña Usuarios */}
       {tab === 'usuarios' && (
         <div className="space-y-4">
+          {/* Mi Cuenta y Seguridad */}
+          <form onSubmit={guardarPerfil} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <MdLock className="text-lg" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800">Mi Cuenta y Seguridad</h3>
+                  <p className="text-xs text-slate-500">Cambia tu nombre, correo de acceso o contraseña</p>
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={savingPerfil}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
+              >
+                <MdSave className="text-sm" />
+                {savingPerfil ? 'Guardando...' : 'Actualizar cuenta'}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Nombre</label>
+                <input
+                  type="text"
+                  required
+                  value={perfilForm.nombre}
+                  onChange={e => setPerfilForm(f => ({ ...f, nombre: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Correo (usuario)</label>
+                <input
+                  type="email"
+                  required
+                  value={perfilForm.email}
+                  onChange={e => setPerfilForm(f => ({ ...f, email: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Contraseña actual</label>
+                <input
+                  type="password"
+                  placeholder="Requerida si cambias correo o clave"
+                  value={perfilForm.password_actual}
+                  onChange={e => setPerfilForm(f => ({ ...f, password_actual: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Nueva contraseña</label>
+                <input
+                  type="password"
+                  placeholder="Opcional"
+                  value={perfilForm.password_nueva}
+                  onChange={e => setPerfilForm(f => ({ ...f, password_nueva: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Confirmar nueva</label>
+                <input
+                  type="password"
+                  placeholder="Repite la nueva contraseña"
+                  value={perfilForm.password_confirmar}
+                  onChange={e => setPerfilForm(f => ({ ...f, password_confirmar: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                />
+              </div>
+            </div>
+          </form>
+
           {/* Barra de búsqueda y filtro */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative flex-1">
