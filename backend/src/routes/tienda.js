@@ -99,7 +99,7 @@ router.get('/marcas', async (req, res) => {
        LEFT JOIN productos p ON p.marca_id = m.id AND p.activo = 1${stockJoin}
        WHERE m.activo = 1
        GROUP BY m.id
-       HAVING total_productos > 0
+       HAVING COUNT(p.id) > 0
        ORDER BY m.nombre ASC`
     );
     return ok(res, { data: rows });
@@ -202,7 +202,7 @@ router.get('/ofertas', async (req, res) => {
          LEFT JOIN inventario inv ON inv.producto_id = p.id
          WHERE p.activo = 1 AND p.id IN (${placeholders})
          GROUP BY p.id, c.nombre, m.nombre
-         ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}`,
+         ${ocultarSinStock ? 'HAVING COALESCE(SUM(inv.stock_actual),0) > 0' : ''}`,
         heroIds
       );
       const mapById = new Map(rows.map((r) => [Number(r.id), r]));
@@ -224,7 +224,7 @@ router.get('/ofertas', async (req, res) => {
          AND p.precio_oferta > 0
          AND p.precio_oferta < p.precio_venta
        GROUP BY p.id, c.nombre, m.nombre
-       ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}
+       ${ocultarSinStock ? 'HAVING COALESCE(SUM(inv.stock_actual),0) > 0' : ''}
        ORDER BY (1 - p.precio_oferta / p.precio_venta) DESC
        LIMIT 5`
     );
@@ -246,7 +246,7 @@ router.get('/destacados', async (req, res) => {
        LEFT JOIN inventario inv ON inv.producto_id = p.id
        WHERE p.activo = 1 AND p.destacado = 1
        GROUP BY p.id, c.nombre, m.nombre
-       ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}
+       ${ocultarSinStock ? 'HAVING COALESCE(SUM(inv.stock_actual),0) > 0' : ''}
        ORDER BY p.updated_at DESC LIMIT 8`
     );
     return ok(res, { data: rows });
@@ -317,7 +317,7 @@ router.get('/productos/:slug', async (req, res) => {
        LEFT JOIN inventario inv ON inv.producto_id = p.id
        WHERE p.categoria_id = ? AND p.id != ? AND p.activo = 1
        GROUP BY p.id, c.nombre, m.nombre
-       ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}
+       ${ocultarSinStock ? 'HAVING COALESCE(SUM(inv.stock_actual),0) > 0' : ''}
        ORDER BY RAND() LIMIT 4`, [prod.categoria_id, prod.id]
     );
     return ok(res, { data: { ...prod, imagenes, variantes, stock_total, relacionados } });
