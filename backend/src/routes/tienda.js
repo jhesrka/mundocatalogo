@@ -131,8 +131,9 @@ router.get('/productos', async (req, res) => {
     if (marca)      { where.push('m.id = ?');              params.push(marca); }
     if (busqueda && busqueda.trim()) {
       const terms = busqueda.trim().split(/\s+/).filter(Boolean).slice(0, 5);
+      const likeOp = db.isPostgres ? 'ILIKE' : 'LIKE';
       for (const term of terms) {
-        where.push('(p.nombre LIKE ? OR p.codigo LIKE ? OR p.descripcion_corta LIKE ? OR c.nombre LIKE ? OR m.nombre LIKE ?)');
+        where.push(`(p.nombre ${likeOp} ? OR p.codigo ${likeOp} ? OR p.descripcion_corta ${likeOp} ? OR c.nombre ${likeOp} ? OR m.nombre ${likeOp} ?)`);
         const like = `%${term}%`;
         params.push(like, like, like, like, like);
       }

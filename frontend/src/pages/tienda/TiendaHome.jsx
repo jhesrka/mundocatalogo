@@ -281,13 +281,6 @@ function OfertasCarrusel({ ofertas }) {
                 <span>Ver producto</span>
                 <MdArrowForward className="transition-transform duration-300 group-hover/btn:translate-x-1" />
               </button>
-              <Link
-                to="/tienda/catalogo"
-                className="inline-flex items-center gap-1.5 px-4 py-3 rounded-2xl text-sm font-semibold text-white/90 hover:text-white bg-white/10 hover:bg-white/20 border border-white/15 transition"
-              >
-                <span>Ver todos los productos</span>
-                <MdArrowForward className="text-base" />
-              </Link>
               {Number(p.precio_venta) > 0 && (
                 <button
                   type="button"

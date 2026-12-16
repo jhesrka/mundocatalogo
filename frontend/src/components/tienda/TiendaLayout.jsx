@@ -106,14 +106,7 @@ export default function TiendaLayout() {
             <SmartSearch categorias={allCatsFlat} />
 
             {/* Actions */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-              <Link
-                to="/tienda/catalogo"
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
-              >
-                <MdStore className="text-base" />
-                <span>Productos</span>
-              </Link>
+            <div className="flex items-center gap-2 flex-shrink-0">
               {/* Cart */}
               <button type="button" onClick={() => openCartModal(1)}
                 className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl text-gray-600 hover:bg-indigo-50 hover:text-indigo-600 transition">
@@ -171,6 +164,18 @@ export default function TiendaLayout() {
                 {menuOpen ? <MdClose className="text-2xl" /> : <MdMenu className="text-2xl" />}
               </button>
             </div>
+          </div>
+
+          {/* Botón rápido móvil debajo del buscador */}
+          <div className="md:hidden pb-3">
+            <Link
+              to="/tienda/catalogo"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm"
+            >
+              <MdStore className="text-base" />
+              <span>Ver todos los productos</span>
+              <MdChevronRight className="text-base" />
+            </Link>
           </div>
         </div>
 
