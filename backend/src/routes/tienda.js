@@ -165,7 +165,7 @@ router.get('/productos', async (req, res) => {
        LEFT JOIN marcas m     ON m.id = p.marca_id
        LEFT JOIN inventario inv ON inv.producto_id = p.id
        ${whereStr}
-       GROUP BY p.id
+       GROUP BY p.id, c.nombre, m.nombre
        ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`,
       [...params, parseInt(limit), parseInt(offset)]
@@ -201,7 +201,7 @@ router.get('/ofertas', async (req, res) => {
          LEFT JOIN marcas m     ON m.id = p.marca_id
          LEFT JOIN inventario inv ON inv.producto_id = p.id
          WHERE p.activo = 1 AND p.id IN (${placeholders})
-         GROUP BY p.id
+         GROUP BY p.id, c.nombre, m.nombre
          ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}`,
         heroIds
       );
@@ -223,7 +223,7 @@ router.get('/ofertas', async (req, res) => {
          AND p.precio_oferta IS NOT NULL
          AND p.precio_oferta > 0
          AND p.precio_oferta < p.precio_venta
-       GROUP BY p.id
+       GROUP BY p.id, c.nombre, m.nombre
        ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}
        ORDER BY (1 - p.precio_oferta / p.precio_venta) DESC
        LIMIT 5`
@@ -245,7 +245,7 @@ router.get('/destacados', async (req, res) => {
        LEFT JOIN marcas m     ON m.id = p.marca_id
        LEFT JOIN inventario inv ON inv.producto_id = p.id
        WHERE p.activo = 1 AND p.destacado = 1
-       GROUP BY p.id
+       GROUP BY p.id, c.nombre, m.nombre
        ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}
        ORDER BY p.updated_at DESC LIMIT 8`
     );
@@ -316,7 +316,7 @@ router.get('/productos/:slug', async (req, res) => {
        FROM productos p
        LEFT JOIN inventario inv ON inv.producto_id = p.id
        WHERE p.categoria_id = ? AND p.id != ? AND p.activo = 1
-       GROUP BY p.id
+       GROUP BY p.id, c.nombre, m.nombre
        ${ocultarSinStock ? 'HAVING stock_total > 0' : ''}
        ORDER BY RAND() LIMIT 4`, [prod.categoria_id, prod.id]
     );
