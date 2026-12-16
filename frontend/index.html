@@ -92,7 +92,7 @@
   <body>
     <div id="loading-fallback">
       <div class="splash-card">
-        <div class="splash-logo">
+        <div id="splash-logo" class="splash-logo">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
             <line x1="7" y1="7" x2="7.01" y2="7" />
@@ -147,6 +147,16 @@
             var cfg = JSON.parse(rawCfg);
             var titleEl = document.getElementById('splash-title');
             if (cfg.tienda_nombre && titleEl) titleEl.textContent = cfg.tienda_nombre;
+            var logoEl = document.getElementById('splash-logo');
+            if (cfg.tienda_logo && logoEl) {
+              var src = cfg.tienda_logo;
+              if (!src.startsWith('/') && !src.startsWith('http') && !src.startsWith('data:') && !src.startsWith('blob:')) {
+                src = '/uploads/productos/' + src;
+              }
+              logoEl.style.background = 'transparent';
+              logoEl.style.boxShadow = 'none';
+              logoEl.innerHTML = '<img src="' + src + '" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:12px;" />';
+            }
           }
         } catch (e) {}
 

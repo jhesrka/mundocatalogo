@@ -46,22 +46,12 @@ export default function StoreLogo({
 
   // Estilos del contenedor de imagen según variante y orientación
   const getImgWrapperClass = () => {
-    const useLightPill =
-      isDarkSurface &&
-      (fondo === 'claro' || (fondo === 'auto' && hasValidLogo));
-
-    const surfaceCls = useLightPill
-      ? 'bg-white/95 shadow-sm border border-white/20'
-      : variant === 'header'
-        ? isWide
-          ? 'bg-transparent'
-          : 'bg-white border border-slate-200/80 shadow-xs'
-        : 'bg-transparent';
+    const surfaceCls = 'bg-transparent';
 
     if (variant === 'footer') {
       return isWide
-        ? `h-12 sm:h-14 max-w-[230px] rounded-xl px-2.5 py-1.5 flex items-center justify-center flex-shrink-0 ${surfaceCls}`
-        : `w-12 h-12 rounded-2xl p-1 flex items-center justify-center flex-shrink-0 ${surfaceCls}`;
+        ? `h-14 sm:h-16 max-w-[250px] rounded-xl flex items-center justify-center flex-shrink-0 ${surfaceCls}`
+        : `w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 ${surfaceCls}`;
     }
     if (variant === 'sidebar') {
       return isWide
@@ -75,8 +65,8 @@ export default function StoreLogo({
     }
     // header
     return isWide
-      ? `h-9 sm:h-10 max-w-[165px] sm:max-w-[215px] rounded-xl flex items-center justify-center flex-shrink-0 ${surfaceCls}`
-      : `w-8 h-8 sm:w-9 sm:h-9 rounded-xl p-0.5 flex items-center justify-center flex-shrink-0 ${surfaceCls}`;
+      ? `h-12 sm:h-14 max-w-[200px] sm:max-w-[260px] rounded-xl flex items-center justify-center flex-shrink-0 ${surfaceCls}`
+      : `w-11 h-11 sm:w-12 sm:h-12 rounded-xl p-0.5 flex items-center justify-center flex-shrink-0 ${surfaceCls}`;
   };
 
   const titleClass =
