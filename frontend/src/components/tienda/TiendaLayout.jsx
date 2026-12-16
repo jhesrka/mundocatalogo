@@ -1,4 +1,4 @@
-import { Outlet, Link, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import {
   MdSearch, MdShoppingCart, MdPerson, MdMenu, MdClose,
@@ -30,6 +30,10 @@ export default function TiendaLayout() {
     beneficios, beneficiosActivo, politicas,
   } = useStoreConfig();
   const navigate                      = useNavigate();
+  const { pathname }                  = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   const [busqueda, setBusqueda]       = useState('');
   const [categorias, setCategorias]   = useState([]);
   const [menuOpen, setMenuOpen]       = useState(false);
