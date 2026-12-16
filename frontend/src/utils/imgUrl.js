@@ -7,6 +7,6 @@
  */
 export function imgUrl(val, placeholder = '/placeholder-product.svg') {
   if (!val) return placeholder;
-  if (val.startsWith('/') || val.startsWith('http')) return val;
+  if (val.startsWith('/') || val.startsWith('http') || val.startsWith('data:') || val.startsWith('blob:')) return val;
   return `/uploads/productos/${val}`;
 }
