@@ -37,7 +37,7 @@ exports.listar = async (req, res) => {
        LEFT JOIN unidades_medida u ON u.id = p.unidad_id
        LEFT JOIN inventario inv   ON inv.producto_id = p.id
        ${whereStr}
-       GROUP BY p.id
+       GROUP BY p.id, c.nombre, m.nombre, u.abreviatura
        ORDER BY p.created_at DESC
        LIMIT ? OFFSET ?`,
       [...params, parseInt(limit), parseInt(offset)]
@@ -245,7 +245,7 @@ exports.masVendidos = async (req, res) => {
        LEFT JOIN pedido_items pi ON pi.producto_id = p.id
        LEFT JOIN pedidos pe ON pe.id = pi.pedido_id AND pe.estado NOT IN ('cancelado','devuelto')
        WHERE p.activo = 1
-       GROUP BY p.id
+       GROUP BY p.id, c.nombre, m.nombre, u.abreviatura
        ORDER BY total_vendido DESC
        LIMIT ?`,
       [parseInt(limit)]
