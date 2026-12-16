@@ -316,7 +316,7 @@ router.get('/productos/:slug', async (req, res) => {
        FROM productos p
        LEFT JOIN inventario inv ON inv.producto_id = p.id
        WHERE p.categoria_id = ? AND p.id != ? AND p.activo = 1
-       GROUP BY p.id, c.nombre, m.nombre
+       GROUP BY p.id
        ${ocultarSinStock ? 'HAVING COALESCE(SUM(inv.stock_actual),0) > 0' : ''}
        ORDER BY RAND() LIMIT 4`, [prod.categoria_id, prod.id]
     );

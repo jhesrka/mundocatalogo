@@ -55,8 +55,8 @@ export default function StoreLogo({
     }
     if (variant === 'sidebar') {
       return isWide
-        ? `h-10 max-w-[150px] lg:max-w-[170px] rounded-xl px-2 py-1 flex items-center justify-center flex-shrink-0 ${surfaceCls}`
-        : `w-10 h-10 rounded-xl p-1 flex items-center justify-center flex-shrink-0 ${surfaceCls}`;
+        ? `h-12 max-w-[180px] rounded-xl flex items-center justify-center flex-shrink-0 ${surfaceCls}`
+        : `w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 ${surfaceCls}`;
     }
     if (variant === 'login') {
       return isWide

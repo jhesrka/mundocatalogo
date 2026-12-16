@@ -301,7 +301,16 @@ export default function TiendaLayout() {
 
       {/* ── Footer Premium Dinámico ───────────────────── */}
       {(() => {
-        const accent = colorPrimario || '#d4a338';
+        const rawAccent = colorPrimario || '#d4a338';
+        const hexClean = rawAccent.replace('#', '').trim();
+        let accent = rawAccent;
+        if (/^[0-9a-fA-F]{6}$/.test(hexClean)) {
+          const r = parseInt(hexClean.slice(0, 2), 16) / 255;
+          const g = parseInt(hexClean.slice(2, 4), 16) / 255;
+          const b = parseInt(hexClean.slice(4, 6), 16) / 255;
+          const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          if (lum < 0.25) accent = '#e2e8f0';
+        }
         return (
           <footer
             className="relative mt-16 overflow-hidden text-slate-300"
