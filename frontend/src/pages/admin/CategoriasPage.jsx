@@ -104,7 +104,7 @@ export default function CategoriasPage() {
 
   const toggle = (id) => setExpanded(p => ({ ...p, [id]: !p[id] }));
 
-  const totalCategorias = flat.length;
+  const totalCategorias = flat.filter(c => Number(c.activo) === 1).length;
   const principalesCount = arbol.length;
   const subcategoriasCount = Math.max(0, totalCategorias - principalesCount);
 
