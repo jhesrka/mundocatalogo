@@ -318,7 +318,7 @@ router.get('/productos/:slug', async (req, res) => {
        WHERE p.categoria_id = ? AND p.id != ? AND p.activo = 1
        GROUP BY p.id
        ${ocultarSinStock ? 'HAVING COALESCE(SUM(inv.stock_actual),0) > 0' : ''}
-       ORDER BY RAND() LIMIT 4`, [prod.categoria_id, prod.id]
+       ORDER BY ${db.isPostgres ? 'RANDOM()' : 'RAND()'} LIMIT 4`, [prod.categoria_id, prod.id]
     );
     return ok(res, { data: { ...prod, imagenes, variantes, stock_total, relacionados } });
   } catch (e) { console.error(e); return fail(res, 'Error', 500); }
