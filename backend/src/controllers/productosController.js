@@ -208,7 +208,16 @@ exports.actualizar = async (req, res) => {
     const [[prevProd]] = await db.query('SELECT imagen_principal FROM productos WHERE id = ?', [id]);
 
     values.push(id);
-    await db.query(`UPDATE productos SET ${updates.join(', ')} WHERE id = ?`, values);
+    try {
+      await db.query(`UPDATE productos SET ${updates.join(', ')} WHERE id = ?`, values);
+    } catch (err) {
+      if (err.code === '22001' && db.isPostgres) {
+        await db.query('ALTER TABLE productos ALTER COLUMN imagen_principal TYPE TEXT');
+        await db.query(`UPDATE productos SET ${updates.join(', ')} WHERE id = ?`, values);
+      } else {
+        throw err;
+      }
+    }
 
     if (campos.imagen_principal !== undefined && prevProd?.imagen_principal) {
       const nuevaImg = campos.imagen_principal === '' ? null : campos.imagen_principal;
