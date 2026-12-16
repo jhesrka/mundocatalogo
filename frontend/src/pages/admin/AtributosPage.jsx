@@ -3,7 +3,7 @@ import {
   MdAdd, MdTune, MdExpandMore, MdExpandLess, MdColorLens,
   MdCheckBox, MdTextFields, MdTag, MdSearch, MdClose,
   MdChevronLeft, MdChevronRight, MdUnfoldMore, MdUnfoldLess,
-  MdLabel, MdCheckCircle,
+  MdLabel, MdCheckCircle, MdDelete,
 } from 'react-icons/md';
 import toast from 'react-hot-toast';
 import api from '../../services/api';
@@ -30,6 +30,18 @@ export default function AtributosPage() {
   const [formAtrib, setFormAtrib]   = useState({ nombre: '', tipo: 'texto' });
   const [formValor, setFormValor]   = useState({ valor: '', codigo_hex: '', orden: 0 });
   const [saving, setSaving]         = useState(false);
+
+  const eliminarAtributo = async (a, e) => {
+    e.stopPropagation();
+    if (!window.confirm(`¿Eliminar el atributo "${a.nombre}" y todos sus valores?`)) return;
+    try {
+      await api.delete(`/atributos/${a.id}`);
+      toast.success('Atributo eliminado');
+      cargar();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Error al eliminar atributo');
+    }
+  };
 
   const cargar = async () => {
     setLoading(true);
@@ -291,6 +303,14 @@ export default function AtributosPage() {
                           className="inline-flex items-center gap-1 text-xs bg-indigo-50 text-indigo-600 border border-indigo-100 px-3 py-1.5 rounded-xl hover:bg-indigo-100 transition font-semibold"
                         >
                           <MdAdd className="text-sm" /> Valor
+                        </button>
+                        <button
+                          type="button"
+                          onClick={e => eliminarAtributo(a, e)}
+                          title="Eliminar atributo"
+                          className="w-8 h-8 rounded-xl bg-red-50 text-red-500 border border-red-100 hover:bg-red-100 transition flex items-center justify-center"
+                        >
+                          <MdDelete className="text-base" />
                         </button>
                         <span className="w-8 h-8 rounded-xl bg-slate-100/80 text-slate-500 flex items-center justify-center">
                           {isOpen ? <MdExpandLess className="text-lg" /> : <MdExpandMore className="text-lg" />}

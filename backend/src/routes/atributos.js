@@ -22,4 +22,18 @@ router.post('/', async (req, res) => {
 
 router.post('/:id/valores', ctrl.agregarValor);
 
+router.delete('/:id', async (req, res) => {
+  try {
+    await db.query('DELETE FROM atributo_valores WHERE atributo_id = ?', [req.params.id]);
+    const [r] = await db.query('DELETE FROM atributos WHERE id = ?', [req.params.id]);
+    if (!r.affectedRows) return fail(res, 'Atributo no encontrado', 404);
+    return ok(res, {}, 'Atributo eliminado');
+  } catch (e) {
+    if (e.code === 'ER_ROW_IS_REFERENCED_2' || e.code === '23503') {
+      return fail(res, 'No se puede eliminar porque está en uso por variantes de productos', 409);
+    }
+    return fail(res, 'Error al eliminar atributo', 500);
+  }
+});
+
 module.exports = router;
