@@ -56,40 +56,37 @@ export default function ConfiguracionPage() {
   const { usuario: currentUser, updateUsuario } = useAuth();
   const [userRolFilter, setUserRolFilter] = useState('');
   const [userPage, setUserPage] = useState(1);
-  const [perfilForm, setPerfilForm] = useState({
-    nombre: currentUser?.nombre || '',
-    email: currentUser?.email || '',
-    password_actual: '',
-    password_nueva: '',
-    password_confirmar: '',
-  });
-  const [savingPerfil, setSavingPerfil] = useState(false);
+  const [editUserModal, setEditUserModal] = useState(null);
+  const [savingEditUser, setSavingEditUser] = useState(false);
 
-  const guardarPerfil = async (e) => {
+  const guardarEditUser = async (e) => {
     e.preventDefault();
-    if (perfilForm.password_nueva && perfilForm.password_nueva !== perfilForm.password_confirmar) {
-      toast.error('Las contraseñas nuevas no coinciden');
-      return;
-    }
-    setSavingPerfil(true);
+    if (!editUserModal) return;
+    setSavingEditUser(true);
     try {
-      const { data } = await api.put('/auth/perfil', {
-        nombre: perfilForm.nombre,
-        email: perfilForm.email,
-        password_actual: perfilForm.password_actual || undefined,
-        password_nueva: perfilForm.password_nueva || undefined,
+      await api.put(`/usuarios/${editUserModal.id}`, {
+        nombre: editUserModal.nombre,
+        email: editUserModal.email,
+        rol: editUserModal.rol,
+        activo: editUserModal.activo,
+        password: editUserModal.password || undefined,
       });
-      if (data?.data) updateUsuario(data.data);
-      setPerfilForm(f => ({ ...f, password_actual: '', password_nueva: '', password_confirmar: '' }));
-      toast.success('Datos de cuenta actualizados');
-      try {
-        const resUsers = await api.get('/usuarios');
-        setUsuarios(resUsers.data.data || []);
-      } catch {}
+      if (currentUser && Number(currentUser.id) === Number(editUserModal.id)) {
+        updateUsuario({
+          ...currentUser,
+          nombre: editUserModal.nombre,
+          email: editUserModal.email,
+          rol: editUserModal.rol,
+        });
+      }
+      toast.success('Usuario actualizado');
+      setEditUserModal(null);
+      const { data } = await api.get('/usuarios');
+      setUsuarios(data.data || []);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Error al actualizar cuenta');
+      toast.error(err.response?.data?.message || 'Error al actualizar usuario');
     } finally {
-      setSavingPerfil(false);
+      setSavingEditUser(false);
     }
   };
 
@@ -1975,81 +1972,6 @@ export default function ConfiguracionPage() {
       {/* Pestaña Usuarios */}
       {tab === 'usuarios' && (
         <div className="space-y-4">
-          {/* Mi Cuenta y Seguridad */}
-          <form onSubmit={guardarPerfil} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <MdLock className="text-lg" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-800">Mi Cuenta y Seguridad</h3>
-                  <p className="text-xs text-slate-500">Cambia tu nombre, correo de acceso o contraseña</p>
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={savingPerfil}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 transition-colors"
-              >
-                <MdSave className="text-sm" />
-                {savingPerfil ? 'Guardando...' : 'Actualizar cuenta'}
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Nombre</label>
-                <input
-                  type="text"
-                  required
-                  value={perfilForm.nombre}
-                  onChange={e => setPerfilForm(f => ({ ...f, nombre: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Correo (usuario)</label>
-                <input
-                  type="email"
-                  required
-                  value={perfilForm.email}
-                  onChange={e => setPerfilForm(f => ({ ...f, email: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Contraseña actual</label>
-                <input
-                  type="password"
-                  placeholder="Requerida si cambias correo o clave"
-                  value={perfilForm.password_actual}
-                  onChange={e => setPerfilForm(f => ({ ...f, password_actual: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Nueva contraseña</label>
-                <input
-                  type="password"
-                  placeholder="Opcional"
-                  value={perfilForm.password_nueva}
-                  onChange={e => setPerfilForm(f => ({ ...f, password_nueva: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Confirmar nueva</label>
-                <input
-                  type="password"
-                  placeholder="Repite la nueva contraseña"
-                  value={perfilForm.password_confirmar}
-                  onChange={e => setPerfilForm(f => ({ ...f, password_confirmar: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                />
-              </div>
-            </div>
-          </form>
-
           {/* Barra de búsqueda y filtro */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative flex-1">
@@ -2133,9 +2055,25 @@ export default function ConfiguracionPage() {
                           </span>
                         </td>
                         <td className="py-3.5 px-3 sm:px-5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => toggleUsuario(u)}
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditUserModal({
+                                id: u.id,
+                                nombre: u.nombre,
+                                email: u.email,
+                                rol: u.rol,
+                                activo: u.activo ?? 1,
+                                password: '',
+                              })}
+                              className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1"
+                            >
+                              <MdLock className="text-sm text-slate-500" />
+                              Editar / Clave
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleUsuario(u)}
                             className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
                               u.activo
                                 ? 'border-red-200 text-red-600 hover:bg-red-50'
@@ -2144,6 +2082,7 @@ export default function ConfiguracionPage() {
                           >
                             {u.activo ? 'Desactivar' : 'Activar'}
                           </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -2226,6 +2165,76 @@ export default function ConfiguracionPage() {
                     </button>
                     <button type="submit" className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">
                       Crear Usuario
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Modal Editar Usuario / Cambiar Clave */}
+          {editUserModal && (
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-100">
+                <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                  <h3 className="font-bold text-slate-800 flex items-center gap-2">
+                    <MdLock className="text-emerald-600 text-lg" />
+                    Editar Usuario / Contraseña
+                  </h3>
+                  <button type="button" onClick={() => setEditUserModal(null)} className="text-slate-400 hover:text-slate-600">
+                    <MdClose className="text-xl" />
+                  </button>
+                </div>
+                <form onSubmit={guardarEditUser} className="p-6 space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Nombre</label>
+                    <input
+                      type="text"
+                      required
+                      value={editUserModal.nombre}
+                      onChange={e => setEditUserModal(m => ({ ...m, nombre: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Correo (usuario)</label>
+                    <input
+                      type="email"
+                      required
+                      value={editUserModal.email}
+                      onChange={e => setEditUserModal(m => ({ ...m, email: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Rol</label>
+                    <select
+                      value={editUserModal.rol}
+                      onChange={e => setEditUserModal(m => ({ ...m, rol: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 bg-white"
+                    >
+                      <option value="admin">Admin</option>
+                      <option value="supervisor">Supervisor</option>
+                      <option value="vendedor">Vendedor</option>
+                      <option value="almacen">Almacenero</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Nueva contraseña (opcional)</label>
+                    <input
+                      type="password"
+                      placeholder="Déjalo vacío para mantener la actual"
+                      value={editUserModal.password}
+                      onChange={e => setEditUserModal(m => ({ ...m, password: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    />
+                  </div>
+                  <div className="flex gap-2.5 justify-end pt-2">
+                    <button type="button" onClick={() => setEditUserModal(null)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                      Cancelar
+                    </button>
+                    <button type="submit" disabled={savingEditUser} className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm disabled:opacity-50">
+                      {savingEditUser ? 'Guardando...' : 'Guardar cambios'}
                     </button>
                   </div>
                 </form>

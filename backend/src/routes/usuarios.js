@@ -29,9 +29,33 @@ router.post('/', requireRol('admin'), async (req, res) => {
 
 router.put('/:id', requireRol('admin'), async (req, res) => {
   try {
-    const { nombre, rol, activo } = req.body;
-    await db.query('UPDATE usuarios SET nombre=?, rol=?, activo=? WHERE id=?',
-      [nombre, rol, activo, req.params.id]);
+    const { nombre, email, rol, activo, password } = req.body;
+    const [rows] = await db.query('SELECT * FROM usuarios WHERE id = ?', [req.params.id]);
+    if (!rows.length) return fail(res, 'Usuario no encontrado', 404);
+    const actual = rows[0];
+
+    const nuevoNombre = (nombre ?? actual.nombre).trim();
+    const nuevoEmail = (email ?? actual.email).trim();
+    const nuevoRol = rol ?? actual.rol;
+    const nuevoActivo = activo ?? actual.activo;
+
+    if (nuevoEmail !== actual.email) {
+      const [dup] = await db.query('SELECT id FROM usuarios WHERE email = ? AND id != ?', [nuevoEmail, req.params.id]);
+      if (dup.length) return fail(res, 'El email ya está registrado', 409);
+    }
+
+    if (password && password.trim()) {
+      const hash = await bcrypt.hash(password.trim(), 10);
+      await db.query(
+        'UPDATE usuarios SET nombre=?, email=?, rol=?, activo=?, password_hash=? WHERE id=?',
+        [nuevoNombre, nuevoEmail, nuevoRol, nuevoActivo, hash, req.params.id]
+      );
+    } else {
+      await db.query(
+        'UPDATE usuarios SET nombre=?, email=?, rol=?, activo=? WHERE id=?',
+        [nuevoNombre, nuevoEmail, nuevoRol, nuevoActivo, req.params.id]
+      );
+    }
     return ok(res, {}, 'Usuario actualizado');
   } catch (e) { return fail(res, 'Error', 500); }
 });
